@@ -1,0 +1,53 @@
+{
+  "name": "santa-drop",
+  "productName": "Santa Drop",
+  "version": "1.0.0",
+  "description": "Fly Santa's sleigh and drop presents down the chimneys.",
+  "main": "main.js",
+  "author": "Santa Drop",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "export:win": "ELECTRON_BUILDER_COMPRESSION_LEVEL=3 electron-builder --win portable --x64",
+    "build:web": "node scripts/build-web.mjs",
+    "dev:web": "npm run build:web && wrangler d1 migrations apply santa-drop --local && wrangler dev",
+    "deploy": "npm run build:web && wrangler d1 migrations apply santa-drop --remote && wrangler deploy"
+  },
+  "build": {
+    "appId": "com.santadrop.game",
+    "productName": "Santa Drop",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "node_modules/three/build/three.module.js",
+      "node_modules/three/build/three.core.js",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "SantaDrop.exe"
+    }
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0",
+    "wrangler": "^4.176.0"
+  }
+}

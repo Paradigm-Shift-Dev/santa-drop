@@ -1,0 +1,11 @@
+// Cloudflare deployment: one Worker serves the website (./web) and the score API (worker/index.js).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "santa-drop",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./web", "binding": "ASSETS" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "santa-drop", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ]
+}

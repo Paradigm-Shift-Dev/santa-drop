@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Fly Santa's sleigh over a snowy town and drop presents down the chimneys. Solo or two players on one keyboard." />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https:" />
+  <title>Santa Drop</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="views"></div>
+  <div id="divider"></div>
+  <div id="pip" class="hidden"><span>🎁 Gift cam · W A S D</span></div>
+  <div id="perf"></div>
+
+  <div id="menu" class="overlay">
+    <div class="columns">
+      <section id="start">
+        <h1 id="title">🎅 Santa Drop</h1>
+        <p id="summary">The clock only runs while you're missing chimneys. Each present that misses costs 2 seconds; every 10 in a row gives +5 seconds!</p>
+        <p id="rank" class="hidden"></p>
+
+        <div id="modes">
+          <button class="mode" data-mode="solo"><b>🎅 Solo</b><small>1 player</small></button>
+          <button class="mode" data-mode="versus"><b>⚔️ Competition</b><small>2 players · split screen</small></button>
+          <button class="mode" data-mode="coop"><b>🤝 Collaboration</b><small>2 players · two sleighs</small></button>
+          <button class="mode" data-mode="copilot"><b>🎁 Co-pilot</b><small>2 players · one sleigh</small></button>
+        </div>
+        <p id="mode-help"></p>
+
+        <div id="names">
+          <label><span id="label1">Your name</span><input id="name1" maxlength="12" autocomplete="off" spellcheck="false" /></label>
+          <label id="row2"><span id="label2">Player 2</span><input id="name2" maxlength="12" autocomplete="off" spellcheck="false" /></label>
+        </div>
+        <button id="play">Play</button>
+        <p class="controls">Enter: start &nbsp;·&nbsp; Esc: pause</p>
+      </section>
+
+      <section id="scores">
+        <h2>★ High Scores ★</h2>
+        <div class="tabs" id="board-tabs">
+          <button data-board="solo">Solo &amp; Competition</button>
+          <button data-board="coop">Collaboration</button>
+          <button data-board="copilot">Co-pilot</button>
+        </div>
+        <div class="tabs" id="period-tabs">
+          <button data-period="today">Today</button>
+          <button data-period="week">This Week</button>
+          <button data-period="all">All Time</button>
+        </div>
+        <div class="score-row head"><span>Rank</span><span>Name</span><span>Score</span><span>🎁</span></div>
+        <div id="score-list"></div>
+        <p id="score-status"></p>
+      </section>
+    </div>
+
+    <a id="repo" target="_blank" rel="noopener">★ Source code on GitHub</a>
+    <button id="export" class="hidden" title="Build a portable Windows .exe of the game">⬇ Windows .exe</button>
+    <pre id="export-log" class="hidden"></pre>
+  </div>
+
+  <div id="pause" class="overlay hidden">
+    <h1>⏸ Paused</h1>
+    <p>Take a breather, Santa.</p>
+    <button id="resume">Resume</button>
+    <button id="quit" class="secondary">Quit to menu</button>
+  </div>
+
+  <script type="module" src="game.js"></script>
+</body>
+</html>

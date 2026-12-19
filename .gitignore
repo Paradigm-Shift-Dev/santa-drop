@@ -1,0 +1,6 @@
+node_modules/
+dist/
+web/
+.wrangler/
+.DS_Store
+.dev.vars
