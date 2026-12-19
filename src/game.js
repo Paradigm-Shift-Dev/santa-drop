@@ -5,7 +5,7 @@ import { music, sfx } from './audio.js';
 import { createPerf } from './perf.js';
 import { World, BASE_SPEED } from './world.js';
 import { fetchBoards, submitScore } from './scores.js';
-import { REPO_URL } from './config.js';
+import { REPO_URL, DOWNLOADS } from './config.js';
 
 const SPACE_BUFFER = 0.25; // a drop-key press this recent still counts as "held"
 
@@ -322,6 +322,11 @@ setInterval(() => {
 setInterval(() => { if (game.screen === 'menu') refreshBoards(); }, 60000);
 
 $('repo').href = REPO_URL;
+$('fork').href = `${REPO_URL}/fork`;
+// Download buttons are for the website only; the desktop app doesn't need them.
+$('dl-mac').href = DOWNLOADS.mac;
+$('dl-win').href = DOWNLOADS.win;
+$('downloads').classList.toggle('hidden', !!window.santa);
 selectMode(game.mode);
 refreshBoards();
 

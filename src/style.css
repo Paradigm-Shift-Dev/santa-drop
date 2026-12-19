@@ -40,12 +40,32 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #0b1530;
 /* ---------- Menus ---------- */
 .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 18px; padding: 16px 16px 40px; background: radial-gradient(ellipse at center, rgba(15,30,70,0.6), rgba(5,10,25,0.92)); text-align: center; }
-.overlay h1 { font-size: clamp(34px, 3.8vw, 54px); letter-spacing: 2px; text-shadow: 0 4px 24px rgba(255,80,80,0.5); }
+.overlay h1 { font-size: clamp(34px, 3.8vw, 54px); letter-spacing: 2px; line-height: 1.1;
+  text-shadow: 0 2px 0 #b3202b, 0 4px 0 #7d141d, 0 0 34px rgba(255, 90, 90, 0.75); }
 .overlay p { font-size: 18px; opacity: 0.9; max-width: 640px; }
 .overlay .controls { font-size: 14px; opacity: 0.6; }
 
-.columns { display: flex; gap: 40px; align-items: center; justify-content: center; max-width: 100%; max-height: 100%; }
-#start { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(520px, 48vw); }
+/* Fairy lights along the top edge, and the dedication under them */
+#lights { position: absolute; top: 0; left: 0; right: 0; height: 26px; pointer-events: none;
+  background:
+    radial-gradient(circle at 20px 12px, #ff5964 0 5px, rgba(255, 89, 100, 0.35) 6px, transparent 12px),
+    radial-gradient(circle at 60px 16px, #ffd84d 0 5px, rgba(255, 216, 77, 0.35) 6px, transparent 12px),
+    radial-gradient(circle at 100px 12px, #4dff88 0 5px, rgba(77, 255, 136, 0.35) 6px, transparent 12px),
+    radial-gradient(circle at 140px 16px, #6fb7ff 0 5px, rgba(111, 183, 255, 0.35) 6px, transparent 12px);
+  background-size: 160px 26px; animation: twinkle 2.4s ease-in-out infinite alternate; }
+@keyframes twinkle { from { opacity: 0.55; } to { opacity: 1; } }
+#quote { position: absolute; top: 30px; left: 0; right: 0; max-width: none; font: italic 16px Georgia, "Times New Roman", serif;
+  color: #ffe9b0; text-shadow: 0 0 14px rgba(255, 216, 77, 0.55); opacity: 1; }
+#menu { padding-top: 64px; }
+
+.columns { display: flex; gap: 32px; align-items: center; justify-content: center; max-width: 100%; max-height: 100%; }
+#start { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(540px, 50vw); padding: 22px 24px;
+  background: linear-gradient(180deg, rgba(20, 36, 84, 0.62), rgba(8, 14, 36, 0.72)); border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 20px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); backdrop-filter: blur(5px); }
+#start > p { font-size: 15px; }
+#play { animation: glow 1.8s ease-in-out infinite alternate; }
+@keyframes glow { from { box-shadow: 0 6px 0 #8e1d25, 0 0 0 rgba(255, 90, 90, 0); } to { box-shadow: 0 6px 0 #8e1d25, 0 0 26px rgba(255, 90, 90, 0.75); } }
+#play:active { animation: none; }
 #summary { white-space: pre-line; }
 #rank { color: #ffd84d; font-weight: 700; }
 
@@ -75,7 +95,8 @@ button.secondary:hover { background: #3a80e6; }
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 
 /* ---------- Arcade-style high score table ---------- */
-#scores { width: min(470px, 44vw); max-height: calc(100vh - 70px); display: flex; flex-direction: column; gap: 6px; padding: 14px 16px;
+#side { display: flex; flex-direction: column; gap: 14px; width: min(470px, 42vw); max-height: calc(100vh - 90px); }
+#scores { min-height: 180px; flex: 0 1 auto; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px;
   font-family: "Courier New", Menlo, monospace; text-transform: uppercase; background: rgba(0, 0, 0, 0.6);
   border: 3px solid #ffd84d; border-radius: 10px; box-shadow: 0 0 24px rgba(255, 216, 77, 0.25), inset 0 0 30px rgba(0, 0, 0, 0.6); }
 #scores h2 { font-size: 24px; letter-spacing: 4px; color: #ffd84d; text-shadow: 0 0 12px rgba(255, 216, 77, 0.8); animation: blink 1.6s steps(2) infinite; }
@@ -101,9 +122,24 @@ button.secondary:hover { background: #3a80e6; }
 .empty { padding: 26px 0; font-size: 14px; color: #8fd0ff; }
 #score-status { font-size: 11px; color: #ffa861; min-height: 1em; max-width: none; }
 
+#downloads { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.download { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 10px; font-size: 14px; font-weight: 700;
+  color: #fff; text-decoration: none; background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.25); }
+.download:hover { background: rgba(255,255,255,0.2); border-color: #fff; }
+.download svg { width: 18px; height: 18px; fill: currentColor; }
+
 /* ---------- Corner links ---------- */
-#repo { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); font-size: 13px; color: #9fd8ff; text-decoration: none; opacity: 0.8; }
-#repo:hover { opacity: 1; text-decoration: underline; }
+/* "Fork it" card */
+#fork-card { display: flex; gap: 14px; align-items: center; text-align: left; padding: 14px 16px; border-radius: 14px; flex: none;
+  background: linear-gradient(135deg, rgba(36, 41, 54, 0.92), rgba(22, 27, 34, 0.92)); border: 1px solid rgba(255, 255, 255, 0.18); }
+#fork-card > svg { width: 46px; height: 46px; flex: none; fill: #fff; }
+#fork-card h3 { font-size: 17px; margin-bottom: 3px; }
+#fork-card p { font-size: 13px; line-height: 1.35; opacity: 0.85; max-width: none; }
+.fork-links { display: flex; gap: 14px; align-items: center; margin-top: 9px; flex-wrap: wrap; }
+.fork-links .download { background: #2ea043; border-color: #3fb950; padding: 7px 14px; }
+.fork-links .download:hover { background: #3fb950; border-color: #fff; }
+#repo { font-size: 13px; color: #9fd8ff; text-decoration: none; }
+#repo:hover { text-decoration: underline; }
 #export { position: fixed; left: 10px; bottom: 8px; min-width: 0; padding: 5px 10px; font-size: 11px; font-weight: 600; border-radius: 6px;
   background: rgba(42, 111, 214, 0.55); box-shadow: none; opacity: 0.7; }
 #export:hover { opacity: 1; }
@@ -112,7 +148,9 @@ button.secondary:hover { background: #3a80e6; }
   background: rgba(0,0,0,0.85); border-radius: 8px; padding: 10px; white-space: pre-wrap; color: #9fd29f; }
 
 @media (max-width: 900px), (max-height: 640px) {
-  .columns { gap: 18px; }
-  #summary { font-size: 14px; }
+  .columns { gap: 16px; }
+  #start { padding: 12px 16px; gap: 8px; }
+  #start > p { font-size: 13px; }
+  #fork-card > svg { display: none; }
   .score-row { font-size: 12px; }
 }

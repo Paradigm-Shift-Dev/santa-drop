@@ -52,12 +52,20 @@ To host your own copy, first run `npx wrangler d1 create santa-drop`, copy the `
 into `wrangler.jsonc`, and put your site address into `src/config.js` (`API_BASE`) so the desktop app
 finds the score server.
 
-## Export for Windows
+## Desktop downloads
 
-Click the small **⬇ Windows .exe** button in the bottom-left corner of the start screen (only shown when
-running from source with `npm start`), or run `npm run export:win`.
-The result is `dist/SantaDrop.exe`, a single portable file for any 64-bit Windows PC.
-The first export downloads about 100 MB of Windows build tools.
+The start screen of the website has **Download for Mac** and **Download for Windows** buttons. They fetch
+the files attached to the newest [GitHub release](https://github.com/Paradigm-Shift-Dev/santa-drop/releases/latest).
+
+- **Mac** (`SantaDrop-mac.dmg`, Apple Silicon and Intel): open the file and drag Santa Drop to Applications.
+  The app is not signed with an Apple developer certificate, so the first time macOS will refuse to open it.
+  Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+- **Windows** (`SantaDrop.exe`, 64-bit): a single portable file, just double-click it. Windows SmartScreen
+  may warn about an unknown publisher; click **More info → Run anyway**.
+
+To build them yourself: `npm run export:mac` and `npm run export:win` (results land in `dist/`).
+The small **⬇ Windows .exe** button in the bottom-left corner of the desktop app (only shown when running
+from source with `npm start`) does the same Windows build. The first build downloads about 100 MB of tools.
 
 ## Files
 

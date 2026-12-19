@@ -1,7 +1,7 @@
 {
   "name": "santa-drop",
   "productName": "Santa Drop",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Fly Santa's sleigh and drop presents down the chimneys.",
   "main": "main.js",
   "author": "Santa Drop",
@@ -11,7 +11,8 @@
     "export:win": "ELECTRON_BUILDER_COMPRESSION_LEVEL=3 electron-builder --win portable --x64",
     "build:web": "node scripts/build-web.mjs",
     "dev:web": "npm run build:web && wrangler d1 migrations apply santa-drop --local && wrangler dev",
-    "deploy": "npm run build:web && wrangler d1 migrations apply santa-drop --remote && wrangler deploy"
+    "deploy": "npm run build:web && wrangler d1 migrations apply santa-drop --remote && wrangler deploy",
+    "export:mac": "electron-builder --mac dmg --universal"
   },
   "build": {
     "appId": "com.santadrop.game",
@@ -40,6 +41,20 @@
     },
     "portable": {
       "artifactName": "SantaDrop.exe"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.arcade-games"
+    },
+    "dmg": {
+      "artifactName": "SantaDrop-mac.dmg"
     }
   },
   "dependencies": {
