@@ -39,7 +39,7 @@ game leaderboard, not a secure system: someone determined can still post a made-
 
 The start screen shows how many games were played online (all modes, and solo only), how often the Mac
 and Windows apps were downloaded, and the number of GitHub stars. Games are counted when they start; a
-Competition match counts as one game. Downloads and stars are read from GitHub at most every 10 minutes.
+Competition match counts as one game. Downloads and stars come straight from GitHub's public API (refreshed at most every 10 minutes per visitor).
 
 ## Run it
 

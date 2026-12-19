@@ -1,6 +1,6 @@
 // High scores: stored in the online database, with a copy on this device
 // so the table still works when the game is offline.
-import { API_BASE } from './config.js';
+import { API_BASE, REPO_URL } from './config.js';
 
 const API = location.protocol === 'file:' ? API_BASE : '';
 const LOCAL_KEY = 'santa-scores';
@@ -58,12 +58,32 @@ export function reportPlay(mode) {
   }).catch(() => {});
 }
 
-// → { games: { total, solo, versus, coop, copilot }, downloads: { mac, win }, stars } or null when offline
-export async function fetchStats() {
+// Stars and release download counts, straight from GitHub's public API. The answer is kept for
+// 10 minutes (GitHub allows 60 requests per hour per visitor); if GitHub can't be reached, the last one is reused.
+const GITHUB_KEY = 'santa-github-stats';
+async function githubStats() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(GITHUB_KEY)); } catch { /* start fresh */ }
+  if (saved && Date.now() - saved.at < 10 * 60000) return saved;
   try {
-    const res = await fetch(`${API}/api/stats`, { signal: AbortSignal.timeout(6000) });
-    return res.ok ? await res.json() : null;
-  } catch {
-    return null;
-  }
+    const api = REPO_URL.replace('https://github.com/', 'https://api.github.com/repos/');
+    const get = async (path) => {
+      const res = await fetch(api + path, { headers: { Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(6000) });
+      if (!res.ok) throw new Error(res.status);
+      return res.json();
+    };
+    const [repo, releases] = await Promise.all([get(''), get('/releases?per_page=100')]);
+    const count = (ext) => releases.flatMap((r) => r.assets).filter((a) => a.name.endsWith(ext)).reduce((sum, a) => sum + a.download_count, 0);
+    saved = { at: Date.now(), stars: repo.stargazers_count, mac: count('.dmg'), win: count('.exe') };
+    localStorage.setItem(GITHUB_KEY, JSON.stringify(saved));
+  } catch { /* keep the last known numbers */ }
+  return saved;
+}
+
+// → { games: { total, solo, ... } | null, github: { stars, mac, win } | null }
+export async function fetchStats() {
+  const games = fetch(`${API}/api/stats`, { signal: AbortSignal.timeout(6000) })
+    .then((res) => (res.ok ? res.json() : null)).then((data) => data?.games ?? null).catch(() => null);
+  const [g, github] = await Promise.all([games, githubStats()]);
+  return { games: g, github };
 }

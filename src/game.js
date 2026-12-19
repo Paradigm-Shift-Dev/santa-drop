@@ -320,13 +320,15 @@ async function refreshBoards() {
   showBoard();
 }
 
-// The row of usage numbers under the start screen. Hidden when the numbers can't be loaded.
+// The row of usage numbers under the start screen. Numbers that can't be loaded are left out.
 async function refreshStats() {
-  const stats = await fetchStats();
-  $('stats').classList.toggle('hidden', !stats);
-  if (!stats) return;
-  const values = { total: stats.games.total, solo: stats.games.solo, mac: stats.downloads.mac, win: stats.downloads.win, stars: stats.stars };
-  for (const [key, value] of Object.entries(values)) $(`st-${key}`).textContent = value.toLocaleString();
+  const { games, github } = await fetchStats();
+  const values = { total: games?.total, solo: games?.solo, mac: github?.mac, win: github?.win, stars: github?.stars };
+  for (const [key, value] of Object.entries(values)) {
+    $(`st-${key}`).textContent = value?.toLocaleString() ?? '';
+    $(`st-${key}`).parentElement.classList.toggle('hidden', value == null);
+  }
+  $('stats').classList.toggle('hidden', !games && !github);
 }
 
 document.querySelectorAll('#board-tabs button').forEach((b) => b.addEventListener('click', () => { board.auto = false; showBoard(b.dataset.board); }));
