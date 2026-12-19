@@ -7,3 +7,5 @@ export const DOWNLOADS = {
   mac: `${REPO_URL}/releases/latest/download/SantaDrop-mac.dmg`,
   win: `${REPO_URL}/releases/latest/download/SantaDrop.exe`,
 };
+// Shown in the footer. Keep it the same as "version" in package.json.
+export const VERSION = '1.2.0';

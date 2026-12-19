@@ -3,9 +3,9 @@
 import * as THREE from './three.js';
 import { music, sfx } from './audio.js';
 import { createPerf } from './perf.js';
-import { World, BASE_SPEED } from './world.js';
+import { World } from './world.js';
 import { fetchBoards, submitScore, reportPlay, fetchStats } from './scores.js';
-import { REPO_URL, DOWNLOADS } from './config.js';
+import { REPO_URL, DOWNLOADS, VERSION } from './config.js';
 
 const SPACE_BUFFER = 0.25; // a drop-key press this recent still counts as "held"
 
@@ -343,6 +343,8 @@ setInterval(() => { if (game.screen === 'menu') refreshBoards(); }, 60000);
 $('repo').href = REPO_URL;
 $('fork').href = `${REPO_URL}/fork`;
 $('st-repo').href = REPO_URL;
+$('version').textContent = `v${VERSION}`;
+$('bug').href = `${REPO_URL}/issues/new`;
 // Download buttons are for the website only; the desktop app doesn't need them.
 $('dl-mac').href = DOWNLOADS.mac;
 $('dl-win').href = DOWNLOADS.win;
@@ -377,9 +379,12 @@ if (window.santa) {
 // ---------- Update & draw ----------
 function update(dt, t) {
   game.now = t;
-  const active = game.active.map((i) => worlds[i]);
-  const fastest = Math.max(...active.map((w) => (w.s.phase === 'playing' ? w.s.speed : BASE_SPEED)));
-  music.setTempo(96 + (fastest - BASE_SPEED) * 3.6);
+  // The music follows the fastest sleigh still playing: its tempo, its drops, its streak level.
+  const lead = game.active.map((i) => worlds[i]).filter((w) => w.s.phase === 'playing').sort((a, b) => b.s.speed - a.s.speed)[0];
+  if (lead && game.screen === 'playing') {
+    music.sync(lead.bpm, lead.dropIn, lead.beatsPerRow);
+    music.setIntensity(lead.level);
+  }
   music.tick();
   if (game.screen === 'paused') return;
 
@@ -427,7 +432,7 @@ function draw() {
 }
 
 // Read-only hook for automated play-testing.
-window.__santaDebug = { game, worlds, perf, board };
+window.__santaDebug = { game, worlds, perf, board, music };
 
 let last = performance.now(), perfLabelTimer = 0;
 renderer.setAnimationLoop((now) => {

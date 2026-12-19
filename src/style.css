@@ -158,13 +158,15 @@ button.secondary:hover { background: #4490e0; }
 
 /* Footer line: usage numbers and the small print */
 #foot { position: relative; z-index: 2; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-top: 6px;
-  font-size: 10.5px; letter-spacing: 1.4px; text-transform: uppercase; color: #a9a495; }
-#stats { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #a9a495; }
+#stats { display: flex; flex-wrap: wrap; gap: 4px 13px; }
 #stats span, #stats a { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; white-space: nowrap; }
 #stats a:hover { color: #f4efe1; }
 #stats b { color: #ffd23f; font-variant-numeric: tabular-nums; }
 #stats svg { width: 13px; height: 13px; fill: currentColor; }
 #copyright { margin-left: auto; white-space: nowrap; }
+#bug { color: #ffd23f; text-decoration: none; }
+#bug:hover { text-decoration: underline; }
 #export { min-width: 0; padding: 4px 8px; font: 700 10px Futura, "Trebuchet MS", sans-serif; letter-spacing: 1px; border-width: 2px;
   background: #2d7dd2; box-shadow: none; }
 #export:active { transform: none; }

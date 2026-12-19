@@ -22,6 +22,17 @@ const SPEED_LIMIT = 60;
 const GIFT_STEER = 9;             // co-pilot: how fast a falling gift can be nudged (units/s)
 const DROP_COOLDOWN = 0.3;        // co-pilot: minimum time between two gifts
 const SKY = 0x0b1530;
+const RADIUS_PER_LEVEL = 0.25;    // the drop zone grows this much for every streak level…
+const MAX_RADIUS_LEVELS = 6;      // …up to this many levels
+// What each streak level (every 10 hits in a row; 20 in co-op) adds. Levels stack.
+const LEVEL_NAMES = ['', 'Santa is dancing!', 'Reindeer party!', 'Sparkle trail!', 'Rainbow trail!', 'Fireworks!', 'Golden snow!', 'Unstoppable!'];
+
+// Music sync: one row of houses lasts N beats. N halves as the sleigh gets faster, so the tempo stays musical.
+export function beatsPerRow(speed) {
+  let n = 4;
+  while (n > 0.5 && (60 * n * speed) / ROW_SPACING >= 168) n /= 2;
+  return n;
+}
 const PRESENT_COLORS = [0xe63946, 0x2a9d8f, 0xf4a261, 0x6a4c93, 0x3a86ff, 0xffbe0b];
 
 // Speed grows with every delivery: quickly over the first 100, then more gently (up to a limit).
@@ -131,13 +142,27 @@ function buildSleigh(bodyColor) {
   g.add(box(0.15, 0.6, 0.15, gold, -1.0, -0.2, -2.2));
   g.add(box(0.15, 0.6, 0.15, gold, 1.0, -0.2, -2.2));
 
-  const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
-  add(new THREE.CylinderGeometry(0.55, 0.7, 1.3, 16), red, 0, 1.6, 0.6);
-  g.add(box(1.25, 0.18, 1.25, mat(0x222222), 0, 1.35, 0.6));
-  add(new THREE.SphereGeometry(0.42, 16, 12), mat(0xf2c7a5), 0, 2.55, 0.6);
-  add(new THREE.SphereGeometry(0.38, 16, 12), white, 0, 2.38, 0.35).scale.set(1, 1.1, 0.7);
-  add(new THREE.ConeGeometry(0.42, 0.9, 16), red, 0, 3.1, 0.65).rotation.x = 0.35;
-  add(new THREE.SphereGeometry(0.14, 10, 8), white, 0, 3.5, 0.85);
+  const add = (geo, m, x, y, z, parent = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
+  // Santa is his own group (pivot at the seat) so he can dance.
+  const santa = new THREE.Group();
+  santa.position.set(0, 1.0, 0.6);
+  add(new THREE.CylinderGeometry(0.55, 0.7, 1.3, 16), red, 0, 0.6, 0, santa);
+  santa.add(box(1.25, 0.18, 1.25, mat(0x222222), 0, 0.35, 0));
+  add(new THREE.SphereGeometry(0.42, 16, 12), mat(0xf2c7a5), 0, 1.55, 0, santa);
+  add(new THREE.SphereGeometry(0.38, 16, 12), white, 0, 1.38, -0.25, santa).scale.set(1, 1.1, 0.7);
+  add(new THREE.ConeGeometry(0.42, 0.9, 16), red, 0, 2.1, 0.05, santa).rotation.x = 0.35;
+  add(new THREE.SphereGeometry(0.14, 10, 8), white, 0, 2.5, 0.25, santa);
+  santa.userData.arms = [-1, 1].map((side) => {
+    const arm = new THREE.Group(); // pivot at the shoulder
+    arm.position.set(side * 0.62, 1.05, 0);
+    arm.add(box(0.22, 0.75, 0.22, red, 0, -0.32, 0));
+    arm.add(box(0.26, 0.2, 0.26, white, 0, -0.75, 0));
+    santa.add(arm);
+    return arm;
+  });
+  g.add(santa);
+  g.userData.santa = santa;
+  g.userData.deer = [];
   add(new THREE.SphereGeometry(0.8, 16, 12), mat(0x7a4a2a), 0.3, 1.5, 1.6).scale.set(1, 1.15, 0.9);
 
   const deerMat = mat(0x8b5a2b);
@@ -155,6 +180,8 @@ function buildSleigh(bodyColor) {
       }
       d.position.set(x, 0, z);
       d.userData.phase = Math.random() * Math.PI * 2;
+      d.userData.row = i;
+      g.userData.deer.push(d);
       g.add(d);
     }
   }
@@ -162,6 +189,8 @@ function buildSleigh(bodyColor) {
   g.add(box(0.05, 0.05, 6.5, gold, 0.8, 0.9, -4));
   return g;
 }
+
+const _color = new THREE.Color(), _v = new THREE.Vector3(); // scratch objects
 
 function makeRing() {
   const ring = new THREE.Mesh(
@@ -284,6 +313,10 @@ export class World {
     this.pipTimer = 0;
     this.lastDrop = -1;
     this.now = 0;
+    this.level = 0;            // streak level: +1 for every full streak
+    this.hitRadius = HIT_RADIUS;
+    this.trailTimer = 0;
+    this.fireworkTimer = 0;
 
     [...this.sleighMeshes, ...this.aimRings, this.giftRing].forEach((m) => { m.visible = false; });
     const two = colors.length === 2;
@@ -293,7 +326,7 @@ export class World {
       mesh.visible = true;
       mesh.position.set(LANES[lane], SLEIGH_Y, 0);
       mesh.rotation.set(0, 0, 0);
-      return { mesh, color, ring: this.aimRings[color], vx: 0, missing: false, lane, dest: lane, lift: 0 };
+      return { mesh, color, ring: this.aimRings[color], vx: 0, missing: false, lane, dest: lane, lift: 0, groove: 0, roll: 0 };
     });
 
     Object.assign(this.s, {
@@ -303,6 +336,18 @@ export class World {
   }
 
   get ticking() { return this.pilots.some((p) => p.missing); }
+
+  // --- Rhythm: the music follows these so that a beat lands exactly when a present drops ---
+  get beatsPerRow() { return beatsPerRow(this.s.speed); }
+  get bpm() { return (60 * this.beatsPerRow * this.s.speed) / ROW_SPACING; }
+  get aimZ() { return this.z - this.s.speed * this.fallTime; } // the depth a present dropped right now would land at
+  // Seconds until the next row of chimneys reaches the drop point (null if there is none).
+  get dropIn() {
+    const aimZ = this.aimZ, next = this.targets.find((t) => t.z <= aimZ);
+    return next ? (aimZ - next.z) / this.s.speed : null;
+  }
+  // Position in the music, counted in beats; whole numbers fall on the drops.
+  get beat() { return ((-50 - this.aimZ) / ROW_SPACING) * this.beatsPerRow; }
   get pipActive() { return this.s.phase === 'playing' && (!!this.activeGift || this.pipTimer > 0); }
 
   // ---------- Town ----------
@@ -491,6 +536,7 @@ export class World {
     g.add(box(0.9, 0.9, 0.9, pick(presentMats)));
     g.add(box(0.92, 0.92, 0.15, ribbonMat));
     g.add(box(0.15, 0.92, 0.92, ribbonMat));
+    const vel = new THREE.Vector3(0, 0, -this.s.speed);
     if (free) {
       const chute = new THREE.Mesh(chuteGeo, chuteMat);
       chute.position.y = 1.3;
@@ -499,23 +545,31 @@ export class World {
     } else {
       // Start exactly where it needs to be to arrive at the row's depth.
       g.position.set(pilot.mesh.position.x, DROP_Y, target.z + this.s.speed * this.fallTime);
+      // Inside the drop zone the present curves into the chimney, so a near miss still looks right.
+      const dx = target.x - g.position.x;
+      if (Math.abs(dx) < this.hitRadius) vel.x = dx / this.fallTime;
     }
     this.scene.add(g);
     const spin = free ? new THREE.Vector3(0, rand(-2, 2), 0) : new THREE.Vector3(rand(-3, 3), rand(-3, 3), rand(-3, 3));
-    const present = { mesh: g, target, pilot, free, vel: new THREE.Vector3(0, 0, -this.s.speed), spin, landed: false, life: 0 };
+    const present = { mesh: g, target, pilot, free, vel, spin, landed: false, life: 0 };
     this.presents.push(present);
     if (free) { this.activeGift = present; this.lastDrop = this.now; }
     sfx.drop();
   }
 
-  burst(pos, color, n) {
-    const material = new THREE.MeshBasicMaterial({ color, transparent: true });
+  // style: 'fountain' (default) sprays upwards, 'firework' explodes in all directions, 'trail' drifts gently.
+  burst(pos, color, n, style = 'fountain') {
+    const material = new THREE.MeshBasicMaterial({ color, transparent: true, fog: style !== 'firework' });
     const group = { material, items: [], life: 1 };
     for (let i = 0; i < n; i++) {
       const m = new THREE.Mesh(sparkGeo, material);
       m.position.copy(pos);
+      let vel;
+      if (style === 'firework') { vel = new THREE.Vector3().randomDirection().multiplyScalar(rand(7, 13)); m.scale.setScalar(4.5); }
+      else if (style === 'trail') vel = new THREE.Vector3(rand(-1.5, 1.5), rand(1, 4), rand(-1, 3));
+      else vel = new THREE.Vector3(rand(-4, 4), rand(4, 10), rand(-4, 4));
       this.scene.add(m);
-      group.items.push({ mesh: m, vel: new THREE.Vector3(rand(-4, 4), rand(4, 10), rand(-4, 4)) });
+      group.items.push({ mesh: m, vel });
     }
     this.sparks.push(group);
   }
@@ -550,7 +604,9 @@ export class World {
     s.bestStreak = Math.max(s.bestStreak, s.streak);
     if (s.streak % this.rules.bonusEvery === 0) {
       s.time += STREAK_BONUS_TIME;
-      this.popup(`${s.streak} in a row! +${STREAK_BONUS_TIME}s`, '#7fffb0');
+      const level = s.streak / this.rules.bonusEvery;
+      this.popup(`${s.streak} in a row! +${STREAK_BONUS_TIME}s · ${LEVEL_NAMES[Math.min(level, LEVEL_NAMES.length - 1)]}`, '#7fffb0');
+      this.pilots.forEach((p) => { p.roll = 1; }); // every new level is celebrated with a barrel roll
     } else {
       this.popup(s.combo > 1 ? `+${pts}  x${s.combo}!` : `+${pts}`);
     }
@@ -565,7 +621,12 @@ export class World {
   }
 
   nextTarget(i) { return this.targets.find((t) => !t.crossed && (t.owner === i || t.owner < 0)); }
-  openChimneyNear(x, z) { return this.targets.find((t) => !t.house.delivered && Math.hypot(x - t.x, z - t.z) < HIT_RADIUS); }
+  openChimneyNear(x, z) { return this.targets.find((t) => !t.house.delivered && Math.hypot(x - t.x, z - t.z) < this.hitRadius); }
+  // Where a falling present will be (depth) when it reaches chimney height, if nobody steers it.
+  landingZ(p) {
+    const G = this.rules.gravity, vy = p.vel.y, y = p.mesh.position.y;
+    return p.mesh.position.z + p.vel.z * ((vy + Math.sqrt(vy * vy + 2 * G * Math.max(y - CHIMNEY_TOP, 0))) / G);
+  }
 
   updateDrops(inputs) {
     const s = this.s, playing = s.phase === 'playing';
@@ -581,7 +642,7 @@ export class World {
       return;
     }
     // The depth a present dropped right now would reach at chimney height.
-    const aimZ = this.z - s.speed * this.fallTime;
+    const aimZ = this.aimZ;
     for (const tg of this.targets) {
       if (tg.crossed || aimZ > tg.z) continue;
       tg.crossed = true;
@@ -604,11 +665,19 @@ export class World {
         pos.x += (inputs[0].gx || 0) * GIFT_STEER * dt;
         pos.z -= (inputs[0].gz || 0) * GIFT_STEER * dt;
       }
+      // Streak reward in co-pilot: a gift that is inside the (bigger) drop zone drifts towards the chimney.
+      if (p.free && this.level > 0 && pos.y < DROP_Y - 2) {
+        const lz = this.landingZ(p), tg = this.openChimneyNear(pos.x, lz);
+        if (tg) {
+          pos.x += THREE.MathUtils.clamp(tg.x - pos.x, -3 * dt, 3 * dt);
+          pos.z += THREE.MathUtils.clamp(tg.z - lz, -3 * dt, 3 * dt);
+        }
+      }
       p.mesh.rotation.x += p.spin.x * dt; p.mesh.rotation.y += p.spin.y * dt; p.mesh.rotation.z += p.spin.z * dt;
 
       if (prevY >= CHIMNEY_TOP && pos.y < CHIMNEY_TOP) {
         const tg = p.free ? this.openChimneyNear(pos.x, pos.z) : p.target;
-        if (tg && !tg.house.delivered && Math.hypot(pos.x - tg.x, pos.z - tg.z) < HIT_RADIUS) {
+        if (tg && !tg.house.delivered && Math.hypot(pos.x - tg.x, pos.z - tg.z) < this.hitRadius) {
           p.dead = true;
           this.deliver(p, tg);
           continue;
@@ -665,15 +734,16 @@ export class World {
       const x = p.mesh.position.x;
       let z, onTarget;
       if (this.rules.free) {
-        z = this.z - s.speed * this.fallTime;
+        z = this.aimZ;
         onTarget = !!this.openChimneyNear(x, z);
       } else {
         const next = this.nextTarget(i);
         if (!next) { p.ring.visible = false; return; }
         z = next.z;
-        onTarget = Math.abs(x - next.x) < HIT_RADIUS;
+        onTarget = Math.abs(x - next.x) < this.hitRadius;
       }
       p.ring.visible = playing;
+      p.ring.scale.setScalar(this.hitRadius / HIT_RADIUS); // the ring shows the real size of the drop zone
       p.ring.position.set(x, CHIMNEY_TOP + 0.15, z);
       p.ring.material.color.set(onTarget ? 0x4dff88 : this.pilots.length === 2 ? TEAM[p.color].star : 0xffffff);
     });
@@ -682,13 +752,31 @@ export class World {
     const g = this.activeGift;
     this.giftRing.visible = !!g;
     if (g) {
-      const pos = g.mesh.position, G = this.rules.gravity, vy = g.vel.y;
-      const tRem = (vy + Math.sqrt(vy * vy + 2 * G * Math.max(pos.y - CHIMNEY_TOP, 0))) / G;
-      const lz = pos.z + g.vel.z * tRem;
+      const pos = g.mesh.position, lz = this.landingZ(g);
       this.giftRing.position.set(pos.x, CHIMNEY_TOP + 0.2, lz);
+      this.giftRing.scale.setScalar(this.hitRadius / HIT_RADIUS);
       this.giftRing.material.color.set(this.openChimneyNear(pos.x, lz) ? 0x4dff88 : 0xffd84d);
       this.pipCamera.position.set(pos.x, CHIMNEY_TOP + 24, lz);
       this.pipCamera.lookAt(pos.x, 0, lz);
+    }
+  }
+
+  // Extra effects from streak level 3 up: sparkle trail, rainbow trail, fireworks (more of them at higher levels).
+  updateParty(dt, level) {
+    if (level < 3) return;
+    const z = this.z;
+    if ((this.trailTimer -= dt) <= 0) {
+      this.trailTimer = 0.07;
+      for (const p of this.pilots) {
+        const pos = p.mesh.position;
+        const color = level >= 4 ? _color.setHSL((this.now * 0.9) % 1, 1, 0.6).getHex() : 0xffe27a;
+        this.burst(_v.set(pos.x + rand(-0.8, 0.8), pos.y + 0.4, pos.z + 2.4), color, 2, 'trail');
+      }
+    }
+    if (level >= 5 && (this.fireworkTimer -= dt) <= 0) {
+      this.fireworkTimer = Math.max(0.35, 1.5 - (level - 5) * 0.3);
+      const color = _color.setHSL(Math.random(), 1, 0.6).getHex();
+      this.burst(_v.set(rand(-40, 40), rand(15, 30), z - rand(60, 120)), color, 48, 'firework');
     }
   }
 
@@ -698,6 +786,10 @@ export class World {
     const s = this.s, playing = s.phase === 'playing';
     this.now = t;
     this.pipTimer -= dt;
+    // Streak level: every full streak adds one. It widens the drop zone and switches on the party effects.
+    const level = this.level = playing ? Math.floor(s.streak / this.rules.bonusEvery) : 0;
+    this.hitRadius = HIT_RADIUS + Math.min(level, MAX_RADIUS_LEVELS) * RADIUS_PER_LEVEL;
+    const beat = this.beat;
 
     // Speed grows with every present delivered.
     const targetSpeed = playing ? this.rules.speedFor(s.delivered) : 10;
@@ -722,10 +814,27 @@ export class World {
       m.position.x = THREE.MathUtils.clamp(m.position.x + p.vx * dt, -X_LIMIT, X_LIMIT);
       m.position.y = SLEIGH_Y + Math.sin(t * 2 + i * 1.7) * 0.25 + p.lift;
       m.position.z = this.z;
-      m.rotation.z = -p.vx * 0.02;
+      p.roll = Math.max(0, p.roll - dt * 1.3);
+      m.rotation.z = -p.vx * 0.02 + (1 - (1 - p.roll) ** 2) * Math.PI * 2; // barrel roll eases out
       m.rotation.y = -p.vx * 0.01;
-      m.children.forEach((c) => { if (c.userData.phase !== undefined) c.position.y = Math.sin(t * (4 + s.speed * 0.3) + c.userData.phase) * 0.15; });
+
+      // Party moves, in time with the music. "groove" fades them in and out.
+      p.groove += ((level >= 1 ? 1 : 0) - p.groove) * Math.min(dt * 4, 1);
+      const swing = Math.sin(beat * Math.PI), bounce = Math.abs(swing), big = Math.min(level, 3) / 3;
+      const santa = m.userData.santa, g = p.groove;
+      santa.position.y = 1.0 + bounce * 0.35 * g;
+      santa.rotation.z = swing * 0.3 * g;
+      santa.rotation.y = Math.sin(beat * Math.PI * 0.5) * (0.5 + big * 0.7) * g;
+      santa.userData.arms.forEach((arm, k) => { arm.rotation.z = (k ? 1 : -1) * (0.25 + (0.6 + 1.6 * bounce) * g); });
+      const party = level >= 2 ? g : 0; // from level 2 the reindeer leap and twist, front and back pair in turn
+      for (const d of m.userData.deer) {
+        const hop = Math.abs(Math.sin((beat + d.userData.row) * Math.PI * 0.5));
+        d.position.y = Math.sin(t * (4 + s.speed * 0.3) + d.userData.phase) * 0.15 + hop * 1.3 * party;
+        d.rotation.z = Math.sin((beat + d.userData.row) * Math.PI) * 0.55 * party * Math.sign(d.position.x);
+        d.rotation.x = -hop * 0.35 * party;
+      }
     });
+    this.updateParty(dt, level);
 
     this.updateTown(dt, t);
     this.updateDrops(inputs);
@@ -753,7 +862,10 @@ export class World {
     this.stars.position.set(cx, 0, z);
     this.moonDisc.position.set(cx - 150, 70, z - 380);
     // Northern lights start very slow (10%) and speed up steeply as the game speeds up.
-    this.aurora.update(dt, 0.1 * (s.speed / BASE_SPEED) ** 2, cx, z);
+    // Their colours move round the colour wheel with every streak level; the stars pick up a tint too.
+    this.aurora.update(dt, 0.1 * (s.speed / BASE_SPEED) ** 2, cx, z, level * 0.19);
+    this.stars.material.color.lerp(_color.setHSL((0.36 + level * 0.19) % 1, level ? 0.7 : 0, level ? 0.8 : 1), Math.min(dt * 2, 1));
+    this.snow.material.color.lerp(_color.set(level >= 6 ? 0xffd84d : 0xffffff), Math.min(dt * 2, 1));
     this.moon.position.set(cx - 30, 60, z - 10);
     this.moon.target.position.set(cx, 0, z - 20);
 

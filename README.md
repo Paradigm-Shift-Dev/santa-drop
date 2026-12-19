@@ -26,6 +26,27 @@ next hit. Each present that misses its chimney costs 2 seconds, and every 10 hit
 (every 20 in Collaboration). The combo multiplier goes up to x10. The game ends when the clock reaches 0.
 The sleigh, the music and the northern lights speed up with every delivery.
 
+## Rhythm and streak levels
+
+The music is locked to the game: its tempo follows the sleigh's speed so that a beat lands exactly when a
+present drops, and the drop sound is a note from the chord being played. (When the sleigh gets fast, the
+music switches from four beats per house to two, then one, so it never becomes frantic.) In Co-pilot the
+beat marks the ideal moment to press Space.
+
+Every 10 hits in a row (20 in Collaboration) raises the streak level. Each level adds an instrument to the
+music, shifts the colours of the northern lights, makes the sleigh do a barrel roll, and widens the drop
+zone a little (up to level 6). Presents inside the zone curve into the chimney. One miss resets it all.
+
+| Level | New |
+| --- | --- |
+| 1 | Santa dances in the sleigh · sparkle in the melody |
+| 2 | The reindeer leap and twist · kick drum |
+| 3 | Sparkle trail · snare drum |
+| 4 | Rainbow trail · arpeggio |
+| 5 | Fireworks · harmony |
+| 6 | Golden snow · busier drums |
+| 7+ | More and more fireworks |
+
 ## High scores
 
 You enter your name before each game. Every finished game is saved, and the start screen shows the top 20
