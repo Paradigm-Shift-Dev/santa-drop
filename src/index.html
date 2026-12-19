@@ -22,81 +22,94 @@
   <div id="perf"></div>
 
   <div id="menu" class="overlay">
-    <div id="lights"></div>
-    <p id="quote">“Vibe coded by Martin with love for family and friends. Happy holidays!”</p>
-    <div class="columns">
-      <section id="start">
-        <h1 id="title">🎅 Santa Drop</h1>
-        <p id="summary">The clock only runs while you're missing chimneys. Each present that misses costs 2 seconds; every 10 in a row gives +5 seconds!</p>
-        <p id="rank" class="hidden"></p>
+    <div id="page-border"></div>
 
-        <div id="modes">
-          <button class="mode" data-mode="solo"><b>🎅 Solo</b><small>1 player</small></button>
-          <button class="mode" data-mode="versus"><b>⚔️ Competition</b><small>2 players · split screen</small></button>
-          <button class="mode" data-mode="coop"><b>🤝 Collaboration</b><small>2 players · two sleighs</small></button>
-          <button class="mode" data-mode="copilot"><b>🎁 Co-pilot</b><small>2 players · one sleigh</small></button>
-        </div>
-        <p id="mode-help"></p>
+    <header id="masthead">
+      <div class="stripes"></div>
+      <div class="strip">
+        <span class="series">Holiday Arcade Series</span>
+        <span id="quote">“Vibe coded by Martin with love for family and friends. Happy holidays!”</span>
+        <b>1–2 Players</b>
+      </div>
+      <h1 id="logo">Santa Drop</h1>
+    </header>
 
-        <div id="names">
-          <label><span id="label1">Your name</span><input id="name1" maxlength="12" autocomplete="off" spellcheck="false" /></label>
-          <label id="row2"><span id="label2">Player 2</span><input id="name2" maxlength="12" autocomplete="off" spellcheck="false" /></label>
-        </div>
-        <button id="play">Play</button>
-        <p class="controls">Enter: start &nbsp;·&nbsp; Esc: pause</p>
-        <div id="downloads">
-          <a class="download" id="dl-mac">
-            <svg aria-hidden="true"><use href="#i-apple"/></svg>
-            Download for Mac</a>
-          <a class="download" id="dl-win" target="_blank" rel="noopener">
-            <svg aria-hidden="true"><use href="#i-windows"/></svg>
-            Download for Windows</a>
-        </div>
-      </section>
+    <!-- The framed "cover art" is a window onto the live game running behind the menu. -->
+    <div id="stage">
+      <div id="frame">
+        <div class="columns">
+          <section id="start">
+            <h2 id="title" class="hidden"></h2>
+            <p id="summary">The clock only runs while you're missing chimneys. Each present that misses costs 2 seconds; every 10 in a row gives +5 seconds!</p>
+            <p id="rank" class="hidden"></p>
 
-      <div id="side">
-      <section id="scores">
-        <h2>★ High Scores ★</h2>
-        <div class="tabs" id="board-tabs">
-          <button data-board="solo">Solo &amp; Competition</button>
-          <button data-board="coop">Collaboration</button>
-          <button data-board="copilot">Co-pilot</button>
-        </div>
-        <div class="tabs" id="period-tabs">
-          <button data-period="today">Today</button>
-          <button data-period="week">This Week</button>
-          <button data-period="all">All Time</button>
-        </div>
-        <div class="score-row head"><span>Rank</span><span>Name</span><span>Score</span><span>🎁</span></div>
-        <div id="score-list"></div>
-        <p id="score-status"></p>
-      </section>
+            <div id="modes">
+              <button class="mode" data-mode="solo">Solo</button>
+              <button class="mode" data-mode="versus">Competition</button>
+              <button class="mode" data-mode="coop">Collaboration</button>
+              <button class="mode" data-mode="copilot">Co-pilot</button>
+            </div>
+            <p id="mode-help"></p>
 
-      <section id="fork-card">
-        <svg aria-hidden="true"><use href="#i-github"/></svg>
-        <div>
-          <h3>Make your own version</h3>
-          <p>Santa Drop is open source. Fork it, change the town, the music or the rules, and share your game with your own family and friends.</p>
-          <div class="fork-links">
-            <a id="fork" class="download" target="_blank" rel="noopener">
-              <svg aria-hidden="true"><use href="#i-github"/></svg>Fork on GitHub</a>
-            <a id="repo" target="_blank" rel="noopener">See the source code →</a>
+            <div id="names">
+              <label><span id="label1">Your name</span><input id="name1" maxlength="12" autocomplete="off" spellcheck="false" /></label>
+              <label id="row2"><span id="label2">Player 2</span><input id="name2" maxlength="12" autocomplete="off" spellcheck="false" /></label>
+            </div>
+            <button id="play">Play</button>
+            <p class="controls">Enter: start &nbsp;·&nbsp; Esc: pause</p>
+            <div id="downloads">
+              <a class="download" id="dl-mac"><svg aria-hidden="true"><use href="#i-apple"/></svg>Download for Mac</a>
+              <a class="download" id="dl-win" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-windows"/></svg>Download for Windows</a>
+            </div>
+          </section>
+
+          <div id="side">
+            <section id="scores">
+              <h2>High Scores</h2>
+              <div class="tabs" id="board-tabs">
+                <button data-board="solo">Solo &amp; Competition</button>
+                <button data-board="coop">Collaboration</button>
+                <button data-board="copilot">Co-pilot</button>
+              </div>
+              <div class="tabs" id="period-tabs">
+                <button data-period="today">Today</button>
+                <button data-period="week">This Week</button>
+                <button data-period="all">All Time</button>
+              </div>
+              <div class="score-row head"><span>Rank</span><span>Name</span><span>Score</span><span>Gifts</span></div>
+              <div id="score-list"></div>
+              <p id="score-status"></p>
+            </section>
+
+            <section id="fork-card">
+              <svg aria-hidden="true"><use href="#i-github"/></svg>
+              <div>
+                <h3>Make your own version</h3>
+                <p>Santa Drop is open source. Fork it, change the town, the music or the rules, and share your game with your own family and friends.</p>
+                <div class="fork-links">
+                  <a id="fork" class="download" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-github"/></svg>Fork on GitHub</a>
+                  <a id="repo" target="_blank" rel="noopener">See the source code →</a>
+                </div>
+              </div>
+            </section>
           </div>
         </div>
-      </section>
       </div>
+      <div class="burst">New!<big>3</big>two-player<br>modes</div>
+      <div class="tag">Happy Holidays!</div>
     </div>
 
-    <div id="stats" class="hidden">
-      <span>🎮 <b id="st-total">0</b> games played online</span>
-      <span>🎅 <b id="st-solo">0</b> solo games</span>
-      <span><svg aria-hidden="true"><use href="#i-apple"/></svg> <b id="st-mac">0</b> Mac downloads</span>
-      <span><svg aria-hidden="true"><use href="#i-windows"/></svg> <b id="st-win">0</b> Windows downloads</span>
-      <a id="st-repo" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-github"/></svg> <b id="st-stars">0</b> GitHub stars</a>
-    </div>
-
-    <p id="copyright">© 2026 Paradigm Shift OÜ · MIT licence</p>
-    <button id="export" class="hidden" title="Build a portable Windows .exe of the game">⬇ Windows .exe</button>
+    <footer id="foot">
+      <button id="export" class="hidden" title="Build a portable Windows .exe of the game">⬇ Windows .exe</button>
+      <div id="stats" class="hidden">
+        <span><b id="st-total">0</b> games played online</span>
+        <span><b id="st-solo">0</b> solo games</span>
+        <span><svg aria-hidden="true"><use href="#i-apple"/></svg><b id="st-mac">0</b> Mac downloads</span>
+        <span><svg aria-hidden="true"><use href="#i-windows"/></svg><b id="st-win">0</b> Windows downloads</span>
+        <a id="st-repo" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-github"/></svg><b id="st-stars">0</b> GitHub stars</a>
+      </div>
+      <span id="copyright">© 2026 Paradigm Shift OÜ · MIT licence</span>
+    </footer>
     <pre id="export-log" class="hidden"></pre>
   </div>
 
@@ -116,7 +129,7 @@
   </div>
 
   <div id="pause" class="overlay hidden">
-    <h1>⏸ Paused</h1>
+    <h1>Paused</h1>
     <p>Take a breather, Santa.</p>
     <button id="resume">Resume</button>
     <button id="quit" class="secondary">Quit to menu</button>

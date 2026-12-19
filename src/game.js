@@ -226,15 +226,16 @@ async function endGame() {
 
   if (game.mode === 'versus') {
     const [a, b] = results;
-    ui.title.textContent = a.score === b.score ? "🤝 It's a draw!" : `🏆 ${a.score > b.score ? a.name : b.name} wins!`;
+    ui.title.textContent = a.score === b.score ? "It's a draw!" : `${a.score > b.score ? a.name : b.name} wins!`;
     ui.summary.textContent = results.map((r) => `${r.name}: ${line(r)}`).join('\n');
   } else {
-    ui.title.textContent = top > prevBest ? '🌟 New best score!' : "⏰ Time's up!";
+    ui.title.textContent = top > prevBest ? 'New best score!' : "Time's up!";
     ui.summary.textContent = `${results[0].name}\n${line(results[0])}`;
   }
   const scored = results.filter((r) => r.score > 0);
   ui.rank.textContent = 'Saving score…';
   ui.rank.classList.toggle('hidden', !scored.length);
+  ui.title.classList.remove('hidden');
   ui.play.textContent = 'Play Again';
   views.forEach((v) => { v.hud.classList.add('hidden'); v.banner.classList.add('hidden'); });
   ui.menu.classList.remove('hidden');
@@ -269,7 +270,7 @@ function quitToMenu() {
   world(0).reset();
   document.body.classList.remove('split');
   views.forEach((v) => { v.hud.classList.add('hidden'); v.banner.classList.add('hidden'); });
-  ui.title.textContent = '🎅 Santa Drop';
+  ui.title.classList.add('hidden');
   ui.summary.textContent = INTRO;
   ui.rank.classList.add('hidden');
   ui.play.textContent = 'Play';
