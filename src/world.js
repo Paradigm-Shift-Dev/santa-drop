@@ -43,7 +43,13 @@ const RULES = {
   solo: { gravity: 24, bonusEvery: 10, speedFor: soloSpeed },
   coop: { gravity: 24, bonusEvery: 20, speedFor: (d) => soloSpeed(d / 2) },
   copilot: { gravity: 9, bonusEvery: 10, free: true, speedFor: (d) => Math.min(BASE_SPEED + 0.12 * d, 24) },
+  // Santa's Helper: Santa steers by himself ("auto"); the players are elves who take turns ("turns") to throw.
+  helper: { gravity: 24, bonusEvery: 10, auto: true, turns: true, speedFor: (d) => Math.min(BASE_SPEED + 0.08 * d, 20) },
 };
+
+// Santa's Helper: one colour per elf. Elf number k is played with the number key helperKey(k).
+export const HELPER_COLORS = ['#e63946', '#f4832b', '#ffd23f', '#a7e34b', '#2fbf71', '#27c4c4', '#6fb7ff', '#3d5afe', '#b06cff', '#ff6fb5'];
+export const helperKey = (k) => (k + 1) % 10; // elves 1–9 use keys 1–9, the tenth elf uses 0
 
 // Team colours: 0 = red, 1 = green.
 const TEAM = [
@@ -192,6 +198,67 @@ function buildSleigh(bodyColor) {
 
 const _color = new THREE.Color(), _v = new THREE.Vector3(); // scratch objects
 
+// An elf in a tunic and pointed hat of the given colour, arms up (ready to catch, throw or hold up a friend).
+function elfGeo(color) {
+  return cached(`elf${color}`, () => {
+    const B = (a, b, c) => new THREE.BoxGeometry(a, b, c);
+    const SKIN = 0xf2c7a5, WHITE = 0xffffff;
+    const parts = [
+      [B(0.5, 0.55, 0.34), color, M(0, 0.68, 0)],
+      [B(0.52, 0.08, 0.36), 0x1a1a1a, M(0, 0.55, 0)],
+      [B(0.56, 0.1, 0.4), WHITE, M(0, 0.97, 0)],
+      [new THREE.SphereGeometry(0.2, 10, 8), SKIN, M(0, 1.2, 0)],
+      [new THREE.ConeGeometry(0.2, 0.5, 8), color, M(0, 1.6, 0)],
+      [new THREE.SphereGeometry(0.07, 6, 4), WHITE, M(0, 1.87, 0)],
+    ];
+    for (const side of [-1, 1]) {
+      parts.push([B(0.14, 0.42, 0.14), WHITE, M(side * 0.11, 0.21, 0)]);
+      parts.push([B(0.12, 0.45, 0.12), color, M(side * 0.36, 1.05, 0, 0, 0, -side * 0.5)]);
+      parts.push([new THREE.ConeGeometry(0.06, 0.2, 4), SKIN, M(side * 0.23, 1.22, 0, 0, 0, -side * 1.2)]);
+    }
+    return merge(parts);
+  });
+}
+
+// A round badge with the elf's key number in the elf's colour (floats over houses and over the thrower).
+const numberMats = [];
+function numberMat(k) {
+  if (!numberMats[k]) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = HELPER_COLORS[k];
+    g.beginPath(); g.arc(64, 64, 56, 0, Math.PI * 2); g.fill();
+    g.lineWidth = 8; g.strokeStyle = '#ffffff'; g.stroke();
+    g.font = '900 84px Impact, "Arial Black", sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 10; g.strokeStyle = '#0a0a0d'; g.strokeText(helperKey(k), 64, 70);
+    g.fillStyle = '#ffffff'; g.fillText(helperKey(k), 64, 70);
+    const map = new THREE.CanvasTexture(c);
+    map.colorSpace = THREE.SRGBColorSpace;
+    numberMats[k] = new THREE.SpriteMaterial({ map, fog: false });
+  }
+  return numberMats[k];
+}
+function numberBadge(k, size) {
+  const s = new THREE.Sprite(numberMat(k));
+  s.scale.setScalar(size);
+  return s;
+}
+
+// Where the elves who are not throwing stand: a human pyramid, bottom row first.
+function pyramidSlots(count) {
+  let base = 1;
+  while ((base * (base + 1)) / 2 < count) base++;
+  const slots = [];
+  for (let row = 0; row < base && slots.length < count; row++) {
+    const n = base - row;
+    for (let i = 0; i < n && slots.length < count; i++) slots.push(new THREE.Vector3((i - (n - 1) / 2) * 0.74, 2.05 + row * 1.12, 1.55));
+  }
+  return slots;
+}
+const THROWER_SPOT = new THREE.Vector3(-1.0, 1.05, -0.9); // on the sleigh's left side, next to Santa
+
 function makeRing() {
   const ring = new THREE.Mesh(
     cached('ring', () => new THREE.RingGeometry(HIT_RADIUS - 0.35, HIT_RADIUS, 40)),
@@ -259,7 +326,15 @@ export class World {
     this.giftRing = makeRing();   // co-pilot: where the falling gift will land
     scene.add(...this.sleighMeshes, ...this.aimRings, this.giftRing);
 
-    this.targets = [];   // chimneys to deliver to: { z, x, house, owner, crossed, done }
+    // Santa's Helper extras, all riding on the red sleigh: a plank for the pyramid, the present the thrower holds, the thrower's number.
+    this.elves = [];     // { mesh }
+    this.plank = box(3.1, 0.12, 1.1, mat(0x8b5a2b), 0, 1.95, 1.55);
+    this.heldPresent = new THREE.Group();
+    this.heldPresent.add(box(0.5, 0.5, 0.5, presentMats[0]), box(0.52, 0.52, 0.1, ribbonMat), box(0.1, 0.52, 0.52, ribbonMat));
+    this.turnBadge = numberBadge(0, 1.5);
+    this.sleighMeshes[0].add(this.plank, this.heldPresent, this.turnBadge);
+
+    this.targets = [];   // chimneys to deliver to: { z, x, house, owner, crossed, done, helper, armed }
     this.houses = [];    // all house objects (for roof collision)
     this.critters = [];  // animated people/animals: { obj, update(dt,t) }
     this.props = [];     // static decoration (trees)
@@ -292,7 +367,8 @@ export class World {
 
   // kind: 'solo' | 'coop' | 'copilot'. colors: one team colour per sleigh.
   // seed: same seed = same chimney path. playing: false = attract-mode autopilot.
-  reset({ kind = 'solo', colors = [0], seed = 0, playing = false } = {}) {
+  // helpers: number of elves (players) in Santa's Helper.
+  reset({ kind = 'solo', colors = [0], seed = 0, playing = false, helpers = 0 } = {}) {
     const { scene } = this;
     for (const h of this.houses) scene.remove(h.group);
     for (const c of this.critters) scene.remove(c.obj);
@@ -317,6 +393,19 @@ export class World {
     this.hitRadius = HIT_RADIUS;
     this.trailTimer = 0;
     this.fireworkTimer = 0;
+    this.helperCount = RULES[kind].turns ? Math.max(1, Math.min(10, helpers)) : 0;
+    this.turn = 0;             // how many throws have been handed out so far
+    for (const e of this.elves) this.sleighMeshes[0].remove(e.mesh);
+    this.elves = [];
+    for (let k = 0; k < this.helperCount; k++) {
+      const mesh = new THREE.Mesh(elfGeo(HELPER_COLORS[k]), vcMat);
+      mesh.castShadow = true;
+      mesh.position.set(0, 2, 1.5);
+      this.sleighMeshes[0].add(mesh);
+      this.elves.push({ mesh });
+    }
+    this.plank.visible = this.helperCount > 1;
+    this.heldPresent.visible = this.turnBadge.visible = this.helperCount > 0;
 
     [...this.sleighMeshes, ...this.aimRings, this.giftRing].forEach((m) => { m.visible = false; });
     const two = colors.length === 2;
@@ -351,7 +440,8 @@ export class World {
   get pipActive() { return this.s.phase === 'playing' && (!!this.activeGift || this.pipTimer > 0); }
 
   // ---------- Town ----------
-  spawnHouse(x, z, team, starMat) {
+  // star: the marker floating over a target chimney (a spinning star, or a number badge in Santa's Helper).
+  spawnHouse(x, z, team, star) {
     const target = team >= 0;
     const w = half(rand(4, 5.2)), d = half(rand(4, 5.5)), h = half(rand(3.5, 5.5)), rh = 2.6;
     const halfSize = Math.max(w, d) / 2 + 0.4;
@@ -387,7 +477,7 @@ export class World {
       house.hole.rotation.x = -Math.PI / 2;
       house.hole.position.set(offX, CHIMNEY_TOP + 0.06, offZ);
       g.add(house.hole);
-      house.star = new THREE.Mesh(starGeo, starMat);
+      house.star = star;
       house.star.position.set(offX, CHIMNEY_TOP + 2.2, offZ);
       g.add(house.star);
     }
@@ -503,14 +593,29 @@ export class World {
     a.lane = na; b.lane = nb;
   }
 
+  // Santa's Helper: who throws next. The first three rounds go 1, 2, 3, …; after that more and more
+  // throws go to a random elf instead (12% more per round), until the order is completely mixed up.
+  nextHelper() {
+    const n = this.helperCount, i = this.turn++;
+    const chaos = Math.min(1, Math.max(0, Math.floor(i / n) - 2) * 0.12);
+    return n > 1 && Math.random() < chaos ? Math.floor(Math.random() * n) : i % n;
+  }
+  // The next few throws: { helpers: [elf, elf, …], armed: has the first one pressed their key yet }
+  turnQueue(count) {
+    const next = this.targets.filter((t) => !t.crossed).slice(0, count);
+    return { helpers: next.map((t) => t.helper), armed: !!next[0]?.armed };
+  }
+
   spawnRow() {
     const z = this.nextRowZ;
     const coop = this.pilots.length === 2;
     if (coop) this.stepCoopPaths(); else this.stepSinglePath();
 
     this.pilots.forEach((p, i) => {
-      const house = this.spawnHouse(LANES[p.lane], z, p.color, coop ? teamStarMats[p.color] : goldStarMat);
-      this.targets.push({ z, x: house.cx, house, owner: this.rules.free ? -1 : i, crossed: false, done: false });
+      const helper = this.rules.turns ? this.nextHelper() : -1; // whose throw this house is (Santa's Helper)
+      const star = helper >= 0 ? numberBadge(helper, 2.4) : new THREE.Mesh(starGeo, coop ? teamStarMats[p.color] : goldStarMat);
+      const house = this.spawnHouse(LANES[p.lane], z, p.color, star);
+      this.targets.push({ z, x: house.cx, house, owner: this.rules.free ? -1 : i, crossed: false, done: false, helper, armed: false });
     });
     // Filler houses (no chimney) in the other lanes
     const used = this.pilots.map((p) => p.lane);
@@ -641,6 +746,24 @@ export class World {
       }
       return;
     }
+    if (this.rules.turns) {
+      // Santa's Helper: the elf whose turn it is must press their key before the sleigh reaches the house.
+      const p = this.pilots[0];
+      for (const k of (playing && inputs[0].digits) || []) {
+        if (k >= this.helperCount) continue;
+        const cur = this.nextTarget(0);
+        if (cur && cur.helper === k) { if (!cur.armed) { cur.armed = true; sfx.ready(); } }
+        else this.miss(p, null, `Not your turn, helper ${helperKey(k)}!`);
+      }
+      for (const tg of this.targets) {
+        if (tg.crossed || this.aimZ > tg.z) continue;
+        tg.crossed = true;
+        if (!playing) continue;
+        if (tg.armed) this.dropPresent(p, tg);
+        else this.miss(p, tg, `Helper ${helperKey(tg.helper)} missed the throw!`);
+      }
+      return;
+    }
     // The depth a present dropped right now would reach at chimney height.
     const aimZ = this.aimZ;
     for (const tg of this.targets) {
@@ -745,7 +868,10 @@ export class World {
       p.ring.visible = playing;
       p.ring.scale.setScalar(this.hitRadius / HIT_RADIUS); // the ring shows the real size of the drop zone
       p.ring.position.set(x, CHIMNEY_TOP + 0.15, z);
-      p.ring.material.color.set(onTarget ? 0x4dff88 : this.pilots.length === 2 ? TEAM[p.color].star : 0xffffff);
+      if (this.rules.turns) { // the ring shows whose throw it is; it turns green once they have pressed their key
+        const next = this.nextTarget(i);
+        p.ring.material.color.set(next.armed ? 0x4dff88 : HELPER_COLORS[next.helper]);
+      } else p.ring.material.color.set(onTarget ? 0x4dff88 : this.pilots.length === 2 ? TEAM[p.color].star : 0xffffff);
     });
 
     // Co-pilot: mark where the steerable gift will land and park the gift cam above that spot.
@@ -759,6 +885,30 @@ export class World {
       this.pipCamera.position.set(pos.x, CHIMNEY_TOP + 24, lz);
       this.pipCamera.lookAt(pos.x, 0, lz);
     }
+  }
+
+  // Santa's Helper: the elf who throws next stands beside Santa holding the present; the others form a pyramid.
+  updateElves(dt, beat) {
+    const cur = this.nextTarget(0), thrower = cur ? cur.helper : -1;
+    const slots = pyramidSlots(this.elves.length - (thrower >= 0 ? 1 : 0));
+    const ease = Math.min(dt * 9, 1), bounce = Math.abs(Math.sin(beat * Math.PI));
+    let slot = 0;
+    this.elves.forEach((e, k) => {
+      const m = e.mesh, throwing = k === thrower;
+      _v.copy(throwing ? THROWER_SPOT : slots[slot++]);
+      if (throwing) _v.y += bounce * (cur.armed ? 0.5 : 0.2);
+      m.position.lerp(_v, ease);
+      m.scale.setScalar(m.scale.x + ((throwing ? 1.25 : 0.8) - m.scale.x) * ease);
+      m.rotation.z = throwing ? 0 : Math.sin(beat * Math.PI + k) * 0.07; // the pyramid wobbles in time
+      m.rotation.y = throwing && cur.armed ? m.rotation.y + dt * 12 : 0;    // a happy spin once the key is pressed
+      if (throwing) {
+        this.heldPresent.position.set(m.position.x, m.position.y + 2.65, m.position.z);
+        this.heldPresent.rotation.y += dt * 2;
+        this.heldPresent.scale.setScalar(cur.armed ? 1.3 : 1);
+        this.turnBadge.material = numberMat(k);
+        this.turnBadge.position.set(m.position.x, m.position.y + 4.0, m.position.z);
+      }
+    });
   }
 
   // Extra effects from streak level 3 up: sparkle trail, rainbow trail, fireworks (more of them at higher levels).
@@ -802,7 +952,7 @@ export class World {
     const gap = b ? Math.abs(a.mesh.position.x - b.mesh.position.x) : 99;
     this.pilots.forEach((p, i) => {
       let steer;
-      if (playing) steer = inputs[i].steer;
+      if (playing && !this.rules.auto) steer = inputs[i].steer;
       else {
         const next = this.nextTarget(i);
         steer = next ? THREE.MathUtils.clamp((next.x - p.mesh.position.x) * 0.4, -1, 1) : 0; // autopilot
@@ -835,6 +985,7 @@ export class World {
       }
     });
     this.updateParty(dt, level);
+    if (this.helperCount) this.updateElves(dt, beat);
 
     this.updateTown(dt, t);
     this.updateDrops(inputs);
@@ -870,7 +1021,8 @@ export class World {
     this.moon.target.position.set(cx, 0, z - 20);
 
     // Chase camera (a little higher and further back when two sleighs share the screen)
-    const wide = this.pilots.length === 2 ? 1 : 0;
+    // …and a little closer in Santa's Helper, so the elves are easy to see.
+    const wide = this.pilots.length === 2 ? 1 : this.helperCount ? -0.8 : 0;
     this.camera.position.lerp(new THREE.Vector3(cx * 0.7, SLEIGH_Y + 13 + wide * 3, z + 17 + wide * 4), Math.min(dt * 4, 1));
     this.camera.lookAt(cx * 0.85, CHIMNEY_TOP - 1, z - 26);
   }

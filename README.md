@@ -14,7 +14,9 @@ Play alone or with two players on one keyboard, and get your name into the onlin
 | **Collaboration** | 2 | One screen, a red and a green sleigh, one shared score and clock. Each sleigh delivers to the houses of its own colour. The two rows of houses keep crossing, so the sleighs have to swap sides again and again. | Red: A D + hold S · Green: ← → + hold ↓ |
 | **Co-pilot** | 2 | One sleigh. The pilot only steers. The dropper presses Space to release a gift on a parachute and then steers the falling gift into the chimney. A small top-down "gift cam" appears on the left while a gift is in the air. | Pilot: ← → · Dropper: Space, then W A S D |
 
-Esc pauses, Enter starts.
+| **Santa's Helper** | 1–10 | Party mode. Santa flies a perfect round by himself; the players are his elves. Each elf has a colour and a number key. When your number is up, press your key before the sleigh reaches the house and your elf throws the present. The first three rounds go in order (1, 2, 3…), then the order gets more and more mixed up. The elf who throws next stands beside Santa; the others form a human pyramid on the sleigh. | Number keys 1–9, and 0 for the tenth elf |
+
+Esc pauses, Enter starts. Santa's Helper is started from the sticker at the top left of the start screen.
 
 ## Rules
 
@@ -50,7 +52,7 @@ zone a little (up to level 6). Presents inside the zone curve into the chimney. 
 ## High scores
 
 You enter your name before each game. Every finished game is saved, and the start screen shows the top 20
-for **Today**, **This Week** and **All Time**. There are three tables: Solo & Competition, Collaboration and Co-pilot.
+for **Today**, **This Week** and **All Time**. There are four tables: Solo & Competition, Collaboration, Co-pilot and Helpers (Santa's Helper).
 If the game cannot reach the score server, it shows the scores saved on that computer instead.
 
 The score server does basic checks (a score must match the number of presents delivered), but it is a

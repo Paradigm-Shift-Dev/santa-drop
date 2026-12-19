@@ -3,29 +3,35 @@
 import * as THREE from './three.js';
 import { music, sfx } from './audio.js';
 import { createPerf } from './perf.js';
-import { World } from './world.js';
+import { World, HELPER_COLORS, helperKey } from './world.js';
 import { fetchBoards, submitScore, reportPlay, fetchStats } from './scores.js';
 import { REPO_URL, DOWNLOADS, VERSION } from './config.js';
 
 const SPACE_BUFFER = 0.25; // a drop-key press this recent still counts as "held"
 
 // ---------- Game modes ----------
+// Keyboard keys are drawn as outlined keycaps: k('A') → <kbd>A</kbd>.
+const k = (...keys) => keys.map((key) => `<kbd>${key}</kbd>`).join('');
 const MODES = {
   solo: {
     board: 'solo', labels: ['Your name'],
-    help: '← → or A D: steer  ·  hold Space: drop presents',
+    help: `${k('←', '→')} or ${k('A', 'D')} steer &nbsp;·&nbsp; hold ${k('Space')} to drop presents`,
   },
   versus: {
     board: 'solo', split: true, labels: ['Left player', 'Right player'],
-    help: 'Same town for both, side by side. Best score wins.\nLeft: A D steer, hold S to drop  ·  Right: ← → steer, hold ↓ to drop',
+    help: `Same town for both, side by side. Best score wins.<br>Left: ${k('A', 'D')} steer, hold ${k('S')} to drop &nbsp;·&nbsp; Right: ${k('←', '→')} steer, hold ${k('↓')} to drop`,
   },
   coop: {
     board: 'coop', labels: ['Red sleigh', 'Green sleigh'],
-    help: 'One team, two sleighs. Each delivers to the houses of its own colour, and the two paths keep crossing.\nRed: A D + hold S  ·  Green: ← → + hold ↓',
+    help: `One team, two sleighs. Each delivers to the houses of its own colour, and the two paths keep crossing.<br>Red: ${k('A', 'D')} + hold ${k('S')} &nbsp;·&nbsp; Green: ${k('←', '→')} + hold ${k('↓')}`,
   },
   copilot: {
     board: 'copilot', labels: ['Pilot', 'Gift dropper'],
-    help: 'One sleigh, two jobs. Pilot: ← → steer.\nDropper: Space drops a gift, then W A S D steers it into the chimney using the gift cam.',
+    help: `One sleigh, two jobs. Pilot: ${k('←', '→')} steer.<br>Dropper: ${k('Space')} drops a gift, then ${k('W', 'A', 'S', 'D')} steer it into the chimney using the gift cam.`,
+  },
+  helper: {
+    board: 'helper', labels: ['Team name'], party: true,
+    help: `Santa flies a perfect round; you are his elves (1–10 players, one keyboard). When your number is up, press your key ${k('1')}…${k('9')}${k('0')} before the sleigh reaches the house. The order starts 1, 2, 3… and then gets more and more mixed up.`,
   },
 };
 
@@ -55,11 +61,11 @@ const views = [0, 1].map(() => {
     <div><span class="label">Delivered</span><span data-k="delivered">0</span></div>
     <div><span class="label">Time</span><span data-k="time">❄60</span></div>
     <div><span class="label">Combo</span><span data-k="combo">x1</span></div></div>
-    <div class="popup"></div><div class="banner hidden"></div>`;
+    <div class="turns hidden"></div><div class="popup"></div><div class="banner hidden"></div>`;
   $('views').append(el);
   const q = (s) => el.querySelector(s);
   return { hud: q('.hud'), who: q('.who'), score: q('[data-k=score]'), delivered: q('[data-k=delivered]'), time: q('[data-k=time]'),
-    combo: q('[data-k=combo]'), popup: q('.popup'), banner: q('.banner'), timer: 0 };
+    combo: q('[data-k=combo]'), popup: q('.popup'), banner: q('.banner'), turns: q('.turns'), turnsKey: '', timer: 0 };
 });
 
 function popup(i, text, color = '#ffe27a') {
@@ -101,6 +107,7 @@ const macGuide = $('mac-guide');
 const keys = {};
 const lastDown = {};
 let dropPresses = 0; // co-pilot: Space presses waiting to be turned into gifts
+let digitPresses = []; // Santa's Helper: elves whose number key was just pressed
 const typing = () => document.activeElement?.tagName === 'INPUT';
 const axis = (pos, neg) => (pos.some((c) => keys[c]) ? 1 : 0) - (neg.some((c) => keys[c]) ? 1 : 0);
 const held = (code) => !!keys[code] || game.now - (lastDown[code] ?? -9) < SPACE_BUFFER;
@@ -115,6 +122,7 @@ function inputsFor(i) {
     case 'coop': return [
       { steer: axis(['KeyD'], ['KeyA']), drop: held('KeyS') },
       { steer: axis(['ArrowRight'], ['ArrowLeft']), drop: held('ArrowDown') }];
+    case 'helper': return [{ steer: 0, digits: digitPresses }];
     default: return [{ steer: axis(['ArrowRight'], ['ArrowLeft']), dropNow: dropPresses > 0, gx: axis(['KeyD'], ['KeyA']), gz: axis(['KeyW'], ['KeyS']) }];
   }
 }
@@ -131,6 +139,8 @@ window.addEventListener('keydown', (e) => {
   if (!e.repeat) {
     lastDown[e.code] = game.now;
     if (e.code === 'Space' && game.screen === 'playing') dropPresses++;
+    const digit = /^(?:Digit|Numpad)(\d)$/.exec(e.code); // key 1 = elf 1 … key 9 = elf 9, key 0 = elf 10
+    if (digit && game.screen === 'playing') digitPresses.push((Number(digit[1]) + 9) % 10);
   }
   if (['Space', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
 });
@@ -143,12 +153,27 @@ function selectMode(mode) {
   game.mode = mode;
   localStorage.setItem('santa-mode', mode);
   document.querySelectorAll('.mode').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
-  ui.help.textContent = m.help;
+  ui.help.innerHTML = m.help; // fixed text from MODES above, with keycaps
   ui.row2.classList.toggle('hidden', m.labels.length < 2);
+  $('helper-count').classList.toggle('hidden', !m.party);
+  $('helper-ad').classList.toggle('on', !!m.party);
   m.labels.forEach((text, i) => { ui.labels[i].textContent = text; });
   showBoard(m.board);
 }
 document.querySelectorAll('.mode').forEach((b) => b.addEventListener('click', () => selectMode(b.dataset.mode)));
+$('helper-btn').addEventListener('click', () => { selectMode('helper'); ui.names[0].focus(); });
+
+// Santa's Helper: how many elves (players) take part.
+let helpers = Math.min(10, Math.max(1, Number(localStorage.getItem('santa-helpers')) || 3));
+function setHelpers(n) {
+  helpers = Math.min(10, Math.max(1, n));
+  localStorage.setItem('santa-helpers', helpers);
+  $('h-num').textContent = helpers;
+  $('h-keys').innerHTML = Array.from({ length: helpers }, (_, i) => `<kbd style="border-color:${HELPER_COLORS[i]};color:${HELPER_COLORS[i]}">${helperKey(i)}</kbd>`).join('');
+}
+$('h-minus').addEventListener('click', () => setHelpers(helpers - 1));
+$('h-plus').addEventListener('click', () => setHelpers(helpers + 1));
+setHelpers(helpers);
 
 const cleanName = (s) => s.toUpperCase().replace(/[^A-Z0-9 ._\-!]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
 ui.names.forEach((input, i) => {
@@ -185,7 +210,7 @@ function startGame() {
     world(1).reset({ kind: 'solo', colors: [1], seed, playing: true });
     game.active = [0, 1];
   } else {
-    world(0).reset({ kind: game.mode, colors: game.mode === 'coop' ? [0, 1] : [0], playing: true });
+    world(0).reset({ kind: game.mode, colors: game.mode === 'coop' ? [0, 1] : [0], playing: true, helpers });
     game.active = [0];
   }
   document.body.classList.toggle('split', !!m.split);
@@ -193,8 +218,10 @@ function startGame() {
     views[i].who.textContent = m.split ? names[i] : names.join(' & ');
     views[i].hud.classList.remove('hidden');
     views[i].banner.classList.add('hidden');
+    views[i].turns.classList.toggle('hidden', !m.party);
   });
   dropPresses = 0;
+  digitPresses = [];
   ui.menu.classList.add('hidden');
   game.screen = 'playing';
   music.start();
@@ -237,7 +264,7 @@ async function endGame() {
   ui.rank.classList.toggle('hidden', !scored.length);
   ui.title.classList.remove('hidden');
   ui.play.textContent = 'Play Again';
-  views.forEach((v) => { v.hud.classList.add('hidden'); v.banner.classList.add('hidden'); });
+  views.forEach((v) => { v.hud.classList.add('hidden'); v.banner.classList.add('hidden'); v.turns.classList.add('hidden'); });
   ui.menu.classList.remove('hidden');
 
   // Save the scores, then show where they landed in the table.
@@ -249,7 +276,7 @@ async function endGame() {
   await refreshBoards();
   if (game.screen !== 'over' || !scored.length) return;
   const place = (period) => {
-    const pos = board.data[m.board][period].findIndex((e) => board.highlight.has(e.id));
+    const pos = (board.data[m.board]?.[period] ?? []).findIndex((e) => board.highlight.has(e.id));
     return pos < 0 ? null : `#${pos + 1}`;
   };
   const parts = [['today', 'today'], ['week', 'this week'], ['all', 'all time']].map(([p, label]) => place(p) && `${place(p)} ${label}`).filter(Boolean);
@@ -269,7 +296,7 @@ function quitToMenu() {
   game.active = [0];
   world(0).reset();
   document.body.classList.remove('split');
-  views.forEach((v) => { v.hud.classList.add('hidden'); v.banner.classList.add('hidden'); });
+  views.forEach((v) => { v.hud.classList.add('hidden'); v.banner.classList.add('hidden'); v.turns.classList.add('hidden'); });
   ui.title.classList.add('hidden');
   ui.summary.textContent = INTRO;
   ui.rank.classList.add('hidden');
@@ -376,6 +403,17 @@ if (window.santa) {
   });
 }
 
+// Santa's Helper: the strip under the HUD showing whose throw it is and who comes after.
+function showTurns(v, { helpers: queue, armed }) {
+  const key = `${queue.join()}${armed}`;
+  if (key === v.turnsKey) return;
+  v.turnsKey = key;
+  const chip = (h, cls) => `<span class="chip ${cls}" style="background:${HELPER_COLORS[h]}">${helperKey(h)}</span>`;
+  v.turns.innerHTML = queue.length
+    ? `${chip(queue[0], armed ? 'now armed' : 'now')}<em>${armed ? 'Ready!' : `Press ${helperKey(queue[0])}`}</em><small>then</small>${queue.slice(1).map((h) => chip(h, '')).join('')}`
+    : '';
+}
+
 // ---------- Update & draw ----------
 function update(dt, t) {
   game.now = t;
@@ -398,8 +436,10 @@ function update(dt, t) {
     v.time.textContent = w.ticking ? Math.ceil(s.time) : `❄${Math.ceil(s.time)}`;
     v.time.style.color = !w.ticking ? '#9fd8ff' : s.time < 10 ? '#ff6b6b' : '#ffffff';
     v.combo.textContent = `x${s.combo}`;
+    if (game.mode === 'helper') showTurns(v, w.turnQueue(6));
   });
   dropPresses = 0;
+  digitPresses = [];
 }
 
 function draw() {

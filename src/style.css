@@ -103,7 +103,7 @@ button.secondary:hover { background: #4490e0; }
 .mode:hover { background: rgba(255, 255, 255, 0.12); }
 .mode:active { transform: none; box-shadow: none; }
 .mode.on, .mode.on:hover { background: var(--c); color: #0a0a0d; }
-#mode-help { font-size: 13px; min-height: 4.05em; white-space: pre-line; }
+#mode-help { font-size: 13px; min-height: 4.6em; line-height: 1.75; }
 
 #names { display: flex; gap: 12px; width: 100%; justify-content: center; }
 #names label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 3px; flex: 1; max-width: 250px; }
@@ -194,4 +194,44 @@ button.secondary:hover { background: #4490e0; }
   #fork-card > svg { display: none; }
   .score-row { font-size: 12px; }
   .mode { font-size: 10px; letter-spacing: 0.5px; }
+}
+
+/* ---------- Keycaps in the instructions ---------- */
+kbd { display: inline-block; min-width: 1.75em; margin: 0 1.5px; padding: 1px 5px 0; text-align: center; vertical-align: baseline;
+  font: 700 0.92em/1.45 "Courier New", Menlo, monospace; color: #f4efe1; background: rgba(244, 239, 225, 0.06);
+  border: 1.5px solid #f4efe1; border-bottom-width: 3.5px; border-radius: 5px; text-transform: none; letter-spacing: 0; }
+.controls kbd { color: #a9a495; border-color: #a9a495; }
+
+/* ---------- Santa's Helper ---------- */
+/* The sticker on the left, opposite the "New!" burst */
+#helper-ad { position: absolute; left: -24px; top: -78px; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 9px 14px 12px; background: #2fbf71; color: #0a0a0d; border: 3px solid #fff; box-shadow: 6px 6px 0 #000; transform: rotate(-5deg); }
+#helper-ad span { font-size: 10.5px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+#helper-ad button { min-width: 0; padding: 8px 16px 6px; font-size: 21px; border-width: 3px; box-shadow: 4px 4px 0 #000; }
+#helper-ad.on { background: #ffd23f; }
+#helper-count { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; max-width: 250px;
+  font-size: 11px; text-transform: uppercase; letter-spacing: 3px; }
+.stepper { display: flex; align-items: center; gap: 10px; }
+.stepper button { min-width: 0; width: 38px; padding: 6px 0 4px; font-size: 22px; border-width: 3px; box-shadow: 3px 3px 0 #000; background: #2d7dd2; }
+.stepper b { min-width: 1.6em; font: 700 26px "Courier New", monospace; color: #ffd23f; letter-spacing: 0; }
+#h-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; font-size: 12px; }
+
+/* In the game: whose throw it is, and who comes after */
+.turns { position: absolute; top: 96px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; white-space: nowrap;
+  padding: 8px 18px; border-radius: 14px; background: rgba(10, 20, 50, 0.6); backdrop-filter: blur(6px); }
+.turns:empty { display: none; }
+.chip { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff;
+  font: 900 20px Impact, "Arial Black", sans-serif; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; opacity: 0.85; }
+.chip.now { width: 62px; height: 62px; font-size: 40px; border-width: 4px; opacity: 1; animation: pulse 0.5s ease-in-out infinite alternate; }
+.chip.now.armed { animation: none; box-shadow: 0 0 0 5px #4dff88; }
+@keyframes pulse { to { transform: scale(1.14); } }
+.turns em { min-width: 5.2em; font: italic 900 26px Impact, "Arial Black", sans-serif; letter-spacing: 1px; text-transform: uppercase; }
+.turns small { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; opacity: 0.7; }
+
+@media (max-width: 1000px), (max-height: 700px) {
+  #helper-ad { top: -52px; left: -16px; padding: 5px 9px 7px; }
+  #helper-ad span { display: none; }
+  #mode-help { min-height: 0; }
+  .tabs button { font-size: 9.5px; }
+  #helper-ad button { font-size: 15px; padding: 5px 10px 4px; }
 }

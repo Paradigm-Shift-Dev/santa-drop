@@ -4,8 +4,8 @@
 //   POST /api/plays                → count one started game
 //   GET  /api/stats                → number of games played per mode
 
-const MODE_BOARD = { solo: 'solo', versus: 'solo', coop: 'coop', copilot: 'copilot' };
-const BOARDS = ['solo', 'coop', 'copilot'];
+const MODE_BOARD = { solo: 'solo', versus: 'solo', coop: 'coop', copilot: 'copilot', helper: 'helper' };
+const BOARDS = ['solo', 'coop', 'copilot', 'helper'];
 const DAY = 86400000;
 const MAX_PER_MINUTE = 120; // across all players; stops a script from flooding the table
 const CORS = {
@@ -69,8 +69,8 @@ async function addPlay(request, env) {
 async function getStats(env) {
   const rows = (await env.DB.prepare("SELECT name, value FROM counters WHERE name LIKE 'plays_%'").all()).results;
   const n = (mode) => rows.find((r) => r.name === `plays_${mode}`)?.value ?? 0;
-  const games = { solo: n('solo'), versus: n('versus'), coop: n('coop'), copilot: n('copilot') };
-  games.total = games.solo + games.versus + games.coop + games.copilot;
+  const games = { solo: n('solo'), versus: n('versus'), coop: n('coop'), copilot: n('copilot'), helper: n('helper') };
+  games.total = games.solo + games.versus + games.coop + games.copilot + games.helper;
   return json({ games });
 }
 

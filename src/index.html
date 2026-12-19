@@ -29,7 +29,7 @@
       <div class="strip">
         <span class="series">Holiday Arcade Series</span>
         <span id="quote">“Vibe coded by Martin with love for family and friends. Happy holidays!”</span>
-        <b>1–2 Players</b>
+        <b>1–10 Players</b>
       </div>
       <h1 id="logo">Santa Drop</h1>
     </header>
@@ -54,9 +54,14 @@
             <div id="names">
               <label><span id="label1">Your name</span><input id="name1" maxlength="12" autocomplete="off" spellcheck="false" /></label>
               <label id="row2"><span id="label2">Player 2</span><input id="name2" maxlength="12" autocomplete="off" spellcheck="false" /></label>
+              <div id="helper-count" class="hidden">
+                <span>Elves (players)</span>
+                <div class="stepper"><button id="h-minus" aria-label="One elf fewer">−</button><b id="h-num">3</b><button id="h-plus" aria-label="One more elf">+</button></div>
+                <div id="h-keys"></div>
+              </div>
             </div>
             <button id="play">Play</button>
-            <p class="controls">Enter: start &nbsp;·&nbsp; Esc: pause</p>
+            <p class="controls"><kbd>Enter</kbd> start &nbsp;·&nbsp; <kbd>Esc</kbd> pause</p>
             <div id="downloads">
               <a class="download" id="dl-mac"><svg aria-hidden="true"><use href="#i-apple"/></svg>Download for Mac</a>
               <a class="download" id="dl-win" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-windows"/></svg>Download for Windows</a>
@@ -70,6 +75,7 @@
                 <button data-board="solo">Solo &amp; Competition</button>
                 <button data-board="coop">Collaboration</button>
                 <button data-board="copilot">Co-pilot</button>
+                <button data-board="helper">Helpers</button>
               </div>
               <div class="tabs" id="period-tabs">
                 <button data-period="today">Today</button>
@@ -94,6 +100,10 @@
             </section>
           </div>
         </div>
+      </div>
+      <div id="helper-ad">
+        <span>New party mode · 1–10 players</span>
+        <button id="helper-btn">Santa's Helper</button>
       </div>
       <div class="burst">New!<big>3</big>two-player<br>modes</div>
       <div class="tag">Happy Holidays!</div>

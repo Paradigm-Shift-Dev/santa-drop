@@ -200,6 +200,7 @@ export const sfx = {
     tone(chordRoot * 4, ctx.currentTime, 0.14, 'triangle', 0.1, sfxGain);
     tone(chordRoot * 8, ctx.currentTime, 0.06, 'sine', 0.04, sfxGain);
   },
+  ready() { ensure(); tone(chordRoot * 6, ctx.currentTime, 0.09, 'square', 0.05, sfxGain); }, // Santa's Helper: key pressed in time
   deliver() { ensure(); [1568, 2093, 2637].forEach((f, i) => tone(f, ctx.currentTime + i * 0.05, 0.25, 'sine', 0.08, sfxGain)); },
   miss() { ensure(); tone(130, ctx.currentTime, 0.25, 'square', 0.05, sfxGain); },
   over(perfect) {

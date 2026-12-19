@@ -4,7 +4,7 @@ import { API_BASE, REPO_URL } from './config.js';
 
 const API = location.protocol === 'file:' ? API_BASE : '';
 const LOCAL_KEY = 'santa-scores';
-const BOARDS = ['solo', 'coop', 'copilot'];
+const BOARDS = ['solo', 'coop', 'copilot', 'helper'];
 const DAY = 86400000;
 
 const readLocal = () => {
