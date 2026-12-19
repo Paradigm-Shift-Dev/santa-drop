@@ -51,7 +51,8 @@
           ]
         }
       ],
-      "category": "public.app-category.arcade-games"
+      "category": "public.app-category.arcade-games",
+      "identity": "-"
     },
     "dmg": {
       "artifactName": "SantaDrop-mac.dmg"
