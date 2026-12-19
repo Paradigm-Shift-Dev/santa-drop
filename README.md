@@ -35,6 +35,12 @@ If the game cannot reach the score server, it shows the scores saved on that com
 The score server does basic checks (a score must match the number of presents delivered), but it is a
 game leaderboard, not a secure system: someone determined can still post a made-up score.
 
+## Usage numbers
+
+The start screen shows how many games were played online (all modes, and solo only), how often the Mac
+and Windows apps were downloaded, and the number of GitHub stars. Games are counted when they start; a
+Competition match counts as one game. Downloads and stars are read from GitHub at most every 10 minutes.
+
 ## Run it
 
     npm install        # first time only

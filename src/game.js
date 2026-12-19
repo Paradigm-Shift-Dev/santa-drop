@@ -4,7 +4,7 @@ import * as THREE from './three.js';
 import { music, sfx } from './audio.js';
 import { createPerf } from './perf.js';
 import { World, BASE_SPEED } from './world.js';
-import { fetchBoards, submitScore } from './scores.js';
+import { fetchBoards, submitScore, reportPlay, fetchStats } from './scores.js';
 import { REPO_URL, DOWNLOADS } from './config.js';
 
 const SPACE_BUFFER = 0.25; // a drop-key press this recent still counts as "held"
@@ -198,6 +198,7 @@ function startGame() {
   ui.menu.classList.add('hidden');
   game.screen = 'playing';
   music.start();
+  reportPlay(game.mode);
 }
 
 // A world ran out of time. In competition the other player keeps going until theirs runs out too.
@@ -314,8 +315,18 @@ function showBoard(name = board.name, period = board.period) {
 }
 
 async function refreshBoards() {
+  refreshStats();
   board.data = await fetchBoards();
   showBoard();
+}
+
+// The row of usage numbers under the start screen. Hidden when the numbers can't be loaded.
+async function refreshStats() {
+  const stats = await fetchStats();
+  $('stats').classList.toggle('hidden', !stats);
+  if (!stats) return;
+  const values = { total: stats.games.total, solo: stats.games.solo, mac: stats.downloads.mac, win: stats.downloads.win, stars: stats.stars };
+  for (const [key, value] of Object.entries(values)) $(`st-${key}`).textContent = value.toLocaleString();
 }
 
 document.querySelectorAll('#board-tabs button').forEach((b) => b.addEventListener('click', () => { board.auto = false; showBoard(b.dataset.board); }));
@@ -328,6 +339,7 @@ setInterval(() => { if (game.screen === 'menu') refreshBoards(); }, 60000);
 
 $('repo').href = REPO_URL;
 $('fork').href = `${REPO_URL}/fork`;
+$('st-repo').href = REPO_URL;
 // Download buttons are for the website only; the desktop app doesn't need them.
 $('dl-mac').href = DOWNLOADS.mac;
 $('dl-win').href = DOWNLOADS.win;

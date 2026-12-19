@@ -140,6 +140,14 @@ button.secondary:hover { background: #3a80e6; }
 .guide .guide-note { font-size: 13px; opacity: 0.75; }
 .guide button { align-self: center; }
 
+/* Usage numbers under the start screen */
+#stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; padding: 8px 20px; border-radius: 999px; font-size: 13px;
+  background: rgba(8, 14, 36, 0.6); border: 1px solid rgba(255, 255, 255, 0.14); }
+#stats span, #stats a { display: inline-flex; align-items: center; gap: 6px; color: rgba(255, 255, 255, 0.8); text-decoration: none; white-space: nowrap; }
+#stats a:hover { color: #fff; text-decoration: underline; }
+#stats b { color: #ffe27a; font-variant-numeric: tabular-nums; }
+#stats svg { width: 14px; height: 14px; fill: currentColor; }
+
 /* ---------- Corner links ---------- */
 #copyright { position: fixed; bottom: 8px; left: 0; right: 0; max-width: none; font-size: 11px; opacity: 0.5; pointer-events: none; }
 /* "Fork it" card */

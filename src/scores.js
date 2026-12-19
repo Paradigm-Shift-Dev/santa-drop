@@ -50,3 +50,20 @@ export async function submitScore(entry) {
     return [local.id];
   }
 }
+
+// Counts one started game (for the "games played" number on the start screen). Failing is fine.
+export function reportPlay(mode) {
+  fetch(`${API}/api/plays`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode }), signal: AbortSignal.timeout(6000),
+  }).catch(() => {});
+}
+
+// → { games: { total, solo, versus, coop, copilot }, downloads: { mac, win }, stars } or null when offline
+export async function fetchStats() {
+  try {
+    const res = await fetch(`${API}/api/stats`, { signal: AbortSignal.timeout(6000) });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
