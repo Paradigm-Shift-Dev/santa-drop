@@ -6,6 +6,6 @@
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./web", "binding": "ASSETS" },
   "d1_databases": [
-    { "binding": "DB", "database_name": "santa-drop", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "santa-drop", "database_id": "a8af5829-fb79-4d82-81b8-22dbc9e0ef47", "migrations_dir": "migrations" }
   ]
 }

@@ -5,7 +5,7 @@
   "description": "Fly Santa's sleigh and drop presents down the chimneys.",
   "main": "main.js",
   "author": "Santa Drop",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "scripts": {
     "start": "electron .",
     "export:win": "ELECTRON_BUILDER_COMPRESSION_LEVEL=3 electron-builder --win portable --x64",

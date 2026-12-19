@@ -1,5 +1,7 @@
 # Santa Drop
 
+**Play it: https://santa-drop.santa-drop.workers.dev**
+
 A 3D game (Three.js): fly Santa's sleigh over a snowy town and drop presents down the chimneys.
 Play alone or with two players on one keyboard, and get your name into the online high score table.
 
@@ -44,10 +46,10 @@ game leaderboard, not a secure system: someone determined can still post a made-
 The website and the score server run as one Cloudflare Worker; scores live in a Cloudflare D1 database.
 
     npx wrangler login
-    npx wrangler d1 create santa-drop     # once; copy the database_id it prints into wrangler.jsonc
     npm run deploy
 
-After the first deploy, put the site address into `src/config.js` (`API_BASE`) so the desktop app
+To host your own copy, first run `npx wrangler d1 create santa-drop`, copy the `database_id` it prints
+into `wrangler.jsonc`, and put your site address into `src/config.js` (`API_BASE`) so the desktop app
 finds the score server.
 
 ## Export for Windows
@@ -63,3 +65,7 @@ The first export downloads about 100 MB of Windows build tools.
 - `src/game.js`: menus, game modes, keyboard, drawing (split screen, gift cam).
 - `src/scores.js`: talks to the score server, with a local fallback.
 - `worker/index.js`, `migrations/`: the score server and its database table.
+
+## Licence
+
+MIT, see `LICENSE`. The music is "Jingle Bells" (J. Pierpont, 1857), which is in the public domain.
