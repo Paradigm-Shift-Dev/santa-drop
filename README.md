@@ -57,11 +57,22 @@ finds the score server.
 The start screen of the website has **Download for Mac** and **Download for Windows** buttons. They fetch
 the files attached to the newest [GitHub release](https://github.com/Paradigm-Shift-Dev/santa-drop/releases/latest).
 
-- **Mac** (`SantaDrop-mac.dmg`, Apple Silicon and Intel): open the file and drag Santa Drop to Applications.
-  The app is not signed with an Apple developer certificate, so the first time macOS will refuse to open it.
-  Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+- **Mac** (`SantaDrop-mac.dmg`, Apple Silicon and Intel): see the guide below.
 - **Windows** (`SantaDrop.exe`, 64-bit): a single portable file, just double-click it. Windows SmartScreen
   may warn about an unknown publisher; click **More info → Run anyway**.
+
+### Installing on a Mac
+
+The Mac app is not signed with a paid Apple developer certificate, so macOS blocks it the first time.
+You only need to do this once:
+
+1. Open `SantaDrop-mac.dmg` from your Downloads folder and drag **Santa Drop** onto the **Applications** folder.
+2. Open **Santa Drop** from Applications. macOS says it could not verify the app. Click **Done** (not "Move to Trash").
+3. Open **System Settings → Privacy & Security** and scroll down to the **Security** section.
+4. Next to "Santa Drop was blocked…", click **Open Anyway**, then confirm with **Open Anyway** and your password or Touch ID.
+
+On macOS 14 or older you can instead right-click the app and choose **Open**.
+The website shows the same steps when you click **Download for Mac**.
 
 To build them yourself: `npm run export:mac` and `npm run export:win` (results land in `dist/`).
 The small **⬇ Windows .exe** button in the bottom-left corner of the desktop app (only shown when running
@@ -76,4 +87,4 @@ from source with `npm start`) does the same Windows build. The first build downl
 
 ## Licence
 
-MIT, see `LICENSE`. The music is "Jingle Bells" (J. Pierpont, 1857), which is in the public domain.
+MIT, see `LICENSE`. Copyright 2026 Paradigm Shift OÜ. The music is "Jingle Bells" (J. Pierpont, 1857), which is in the public domain.

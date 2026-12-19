@@ -128,7 +128,20 @@ button.secondary:hover { background: #3a80e6; }
 .download:hover { background: rgba(255,255,255,0.2); border-color: #fff; }
 .download svg { width: 18px; height: 18px; fill: currentColor; }
 
+/* Mac install guide */
+#mac-guide { background: rgba(3, 7, 20, 0.82); }
+.guide { width: min(620px, 94vw); max-height: 94vh; overflow-y: auto; padding: 26px 30px; text-align: left; border-radius: 18px;
+  background: linear-gradient(180deg, #1b2c5e, #0d1736); border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+  display: flex; flex-direction: column; gap: 14px; }
+.guide h2 { font-size: 24px; }
+.guide p, .guide li { font-size: 15px; line-height: 1.45; max-width: none; }
+.guide ol { padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+.guide b { color: #ffe27a; }
+.guide .guide-note { font-size: 13px; opacity: 0.75; }
+.guide button { align-self: center; }
+
 /* ---------- Corner links ---------- */
+#copyright { position: fixed; bottom: 8px; left: 0; right: 0; max-width: none; font-size: 11px; opacity: 0.5; pointer-events: none; }
 /* "Fork it" card */
 #fork-card { display: flex; gap: 14px; align-items: center; text-align: left; padding: 14px 16px; border-radius: 14px; flex: none;
   background: linear-gradient(135deg, rgba(36, 41, 54, 0.92), rgba(22, 27, 34, 0.92)); border: 1px solid rgba(255, 255, 255, 0.18); }

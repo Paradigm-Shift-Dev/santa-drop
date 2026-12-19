@@ -97,6 +97,7 @@ const perf = createPerf((L) => {
 });
 
 // ---------- Keyboard ----------
+const macGuide = $('mac-guide');
 const keys = {};
 const lastDown = {};
 let dropPresses = 0; // co-pilot: Space presses waiting to be turned into gifts
@@ -119,6 +120,10 @@ function inputsFor(i) {
 }
 
 window.addEventListener('keydown', (e) => {
+  if (!macGuide.classList.contains('hidden')) { // the Mac install guide is open: Enter or Esc closes it
+    if (e.code === 'Enter' || e.code === 'Escape') { e.preventDefault(); macGuide.classList.add('hidden'); }
+    return;
+  }
   if (e.code === 'Enter' && (game.screen === 'menu' || game.screen === 'over')) { e.preventDefault(); startGame(); return; }
   if (e.code === 'Escape') { togglePause(); return; }
   if (typing()) return;
@@ -327,6 +332,10 @@ $('fork').href = `${REPO_URL}/fork`;
 $('dl-mac').href = DOWNLOADS.mac;
 $('dl-win').href = DOWNLOADS.win;
 $('downloads').classList.toggle('hidden', !!window.santa);
+// The Mac app needs a few extra clicks on first launch, so show the steps while it downloads.
+$('dl-mac').addEventListener('click', () => macGuide.classList.remove('hidden'));
+$('guide-close').addEventListener('click', () => macGuide.classList.add('hidden'));
+macGuide.addEventListener('click', (e) => { if (e.target === macGuide) macGuide.classList.add('hidden'); });
 selectMode(game.mode);
 refreshBoards();
 
