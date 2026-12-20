@@ -30,7 +30,7 @@ const LEVEL_NAMES = ['', 'Santa is dancing!', 'Reindeer party!', 'Sparkle trail!
 // Music sync: one row of houses lasts N beats. N halves as the sleigh gets faster, so the tempo stays musical.
 export function beatsPerRow(speed) {
   let n = 4;
-  while (n > 0.5 && (60 * n * speed) / ROW_SPACING >= 168) n /= 2;
+  while (n > 1 / 256 && (60 * n * speed) / ROW_SPACING >= 168) n /= 2;
   return n;
 }
 const PRESENT_COLORS = [0xe63946, 0x2a9d8f, 0xf4a261, 0x6a4c93, 0x3a86ff, 0xffbe0b];
@@ -44,7 +44,8 @@ const RULES = {
   coop: { gravity: 24, bonusEvery: 20, speedFor: (d) => soloSpeed(d / 2) },
   copilot: { gravity: 9, bonusEvery: 10, free: true, speedFor: (d) => Math.min(BASE_SPEED + 0.12 * d, 24) },
   // Santa's Helper: Santa steers by himself ("auto"); the players are elves who take turns ("turns") to throw.
-  helper: { gravity: 24, bonusEvery: 10, auto: true, turns: true, speedFor: (d) => Math.min(BASE_SPEED + 0.08 * d, 20) },
+  // No speed limit: every delivery adds the same amount, so the game keeps getting faster until someone slips.
+  helper: { gravity: 24, bonusEvery: 10, auto: true, turns: true, speedFor: (d) => BASE_SPEED + 0.25 * d },
 };
 
 // Santa's Helper: one colour per elf. Elf number k is played with the number key helperKey(k).
@@ -368,7 +369,8 @@ export class World {
   // kind: 'solo' | 'coop' | 'copilot'. colors: one team colour per sleigh.
   // seed: same seed = same chimney path. playing: false = attract-mode autopilot.
   // helpers: number of elves (players) in Santa's Helper.
-  reset({ kind = 'solo', colors = [0], seed = 0, playing = false, helpers = 0 } = {}) {
+  // demo: Santa's Helper played by itself, perfectly (the elves never miss).
+  reset({ kind = 'solo', colors = [0], seed = 0, playing = false, helpers = 0, demo = false } = {}) {
     const { scene } = this;
     for (const h of this.houses) scene.remove(h.group);
     for (const c of this.critters) scene.remove(c.obj);
@@ -393,6 +395,8 @@ export class World {
     this.hitRadius = HIT_RADIUS;
     this.trailTimer = 0;
     this.fireworkTimer = 0;
+    this.demo = demo;
+    this.lastBurst = -1;
     this.helperCount = RULES[kind].turns ? Math.max(1, Math.min(10, helpers)) : 0;
     this.turn = 0;             // how many throws have been handed out so far
     for (const e of this.elves) this.sleighMeshes[0].remove(e.mesh);
@@ -593,6 +597,18 @@ export class World {
     a.lane = na; b.lane = nb;
   }
 
+  // Santa's Helper: the sleigh's ideal side-to-side position. It sits exactly over each chimney while passing
+  // it and glides smoothly to the next one in between, so it works at any speed.
+  perfectX() {
+    const aimZ = this.aimZ, list = this.targets;
+    const i = list.findIndex((t) => t.z < aimZ);
+    if (i < 0) return list.length ? list[list.length - 1].x : 0;
+    if (i === 0) return list[0].x;
+    const prev = list[i - 1], next = list[i];
+    const u = THREE.MathUtils.clamp(((prev.z - aimZ) / (prev.z - next.z) - 0.2) / 0.6, 0, 1);
+    return prev.x + (next.x - prev.x) * u * u * (3 - 2 * u);
+  }
+
   // Santa's Helper: who throws next. The first three rounds go 1, 2, 3, …; after that more and more
   // throws go to a random elf instead (12% more per round), until the order is completely mixed up.
   nextHelper() {
@@ -635,7 +651,8 @@ export class World {
   }
 
   // ---------- Presents & sparkles ----------
-  dropPresent(pilot, target) {
+  // x: where the present leaves the sleigh (Santa's Helper passes the chimney's own x: Santa never misses).
+  dropPresent(pilot, target, x = pilot.mesh.position.x) {
     const free = !target;
     const g = new THREE.Group();
     g.add(box(0.9, 0.9, 0.9, pick(presentMats)));
@@ -649,14 +666,14 @@ export class World {
       g.position.set(pilot.mesh.position.x, DROP_Y, this.z);
     } else {
       // Start exactly where it needs to be to arrive at the row's depth.
-      g.position.set(pilot.mesh.position.x, DROP_Y, target.z + this.s.speed * this.fallTime);
+      g.position.set(x, DROP_Y, target.z + this.s.speed * this.fallTime);
       // Inside the drop zone the present curves into the chimney, so a near miss still looks right.
       const dx = target.x - g.position.x;
       if (Math.abs(dx) < this.hitRadius) vel.x = dx / this.fallTime;
     }
     this.scene.add(g);
     const spin = free ? new THREE.Vector3(0, rand(-2, 2), 0) : new THREE.Vector3(rand(-3, 3), rand(-3, 3), rand(-3, 3));
-    const present = { mesh: g, target, pilot, free, vel, spin, landed: false, life: 0 };
+    const present = { mesh: g, target, pilot, free, vel, spin, landed: false, life: 0, start: g.position.clone() };
     this.presents.push(present);
     if (free) { this.activeGift = present; this.lastDrop = this.now; }
     sfx.drop();
@@ -699,7 +716,10 @@ export class World {
     target.done = true;
     h.hole.material = litHoleMat;
     h.group.remove(h.star);
-    this.burst(new THREE.Vector3(h.cx, CHIMNEY_TOP + 0.5, h.cz), 0xffe27a, 30);
+    if (this.now - this.lastBurst > 0.06) { // at extreme speed, not every delivery gets its own sparkles
+      this.lastBurst = this.now;
+      this.burst(new THREE.Vector3(h.cx, CHIMNEY_TOP + 0.5, h.cz), 0xffe27a, 30);
+    }
     if (s.phase !== 'playing') return;
     const pts = 100 * s.combo;
     s.score += pts;
@@ -749,7 +769,11 @@ export class World {
     if (this.rules.turns) {
       // Santa's Helper: the elf whose turn it is must press their key before the sleigh reaches the house.
       const p = this.pilots[0];
-      for (const k of (playing && inputs[0].digits) || []) {
+      if (this.demo) { // the perfect elves press their key half a house before it's needed
+        const cur = this.nextTarget(0);
+        if (cur && !cur.armed && this.dropIn < (0.5 * ROW_SPACING) / this.s.speed) cur.armed = true;
+      }
+      for (const k of (playing && !this.demo && inputs[0].digits) || []) {
         if (k >= this.helperCount) continue;
         const cur = this.nextTarget(0);
         if (cur && cur.helper === k) { if (!cur.armed) { cur.armed = true; sfx.ready(); } }
@@ -759,7 +783,7 @@ export class World {
         if (tg.crossed || this.aimZ > tg.z) continue;
         tg.crossed = true;
         if (!playing) continue;
-        if (tg.armed) this.dropPresent(p, tg);
+        if (tg.armed || this.demo) this.dropPresent(p, tg, tg.x);
         else this.miss(p, tg, `Helper ${helperKey(tg.helper)} missed the throw!`);
       }
       return;
@@ -782,8 +806,14 @@ export class World {
       p.life += dt;
       if (p.landed) { if (p.life > 2) p.dead = true; continue; }
       const pos = p.mesh.position, prevY = pos.y;
-      p.vel.y -= this.rules.gravity * dt;
-      pos.addScaledVector(p.vel, dt);
+      if (p.free) {
+        p.vel.y -= this.rules.gravity * dt;
+        pos.addScaledVector(p.vel, dt);
+      } else {
+        // Computed exactly from the time since the drop (no step-by-step error), so hits stay exact even at huge speeds.
+        const t = p.life;
+        pos.set(p.start.x + p.vel.x * t, DROP_Y - 0.5 * this.rules.gravity * t * t, p.start.z + p.vel.z * t);
+      }
       if (p === this.activeGift && s.phase === 'playing') {
         pos.x += (inputs[0].gx || 0) * GIFT_STEER * dt;
         pos.z -= (inputs[0].gz || 0) * GIFT_STEER * dt;
@@ -800,7 +830,9 @@ export class World {
 
       if (prevY >= CHIMNEY_TOP && pos.y < CHIMNEY_TOP) {
         const tg = p.free ? this.openChimneyNear(pos.x, pos.z) : p.target;
-        if (tg && !tg.house.delivered && Math.hypot(pos.x - tg.x, pos.z - tg.z) < this.hitRadius) {
+        // Where it crossed chimney height (for normal presents: exactly, not where it is this frame).
+        const hx = p.free ? pos.x : p.start.x + p.vel.x * this.fallTime, hz = p.free ? pos.z : p.start.z + p.vel.z * this.fallTime;
+        if (tg && !tg.house.delivered && Math.hypot(hx - tg.x, hz - tg.z) < this.hitRadius) {
           p.dead = true;
           this.deliver(p, tg);
           continue;
@@ -952,16 +984,23 @@ export class World {
     const gap = b ? Math.abs(a.mesh.position.x - b.mesh.position.x) : 99;
     this.pilots.forEach((p, i) => {
       let steer;
-      if (playing && !this.rules.auto) steer = inputs[i].steer;
+      if (playing && this.rules.auto) steer = null; // Santa flies the perfect path (below)
+      else if (playing) steer = inputs[i].steer;
       else {
         const next = this.nextTarget(i);
         steer = next ? THREE.MathUtils.clamp((next.x - p.mesh.position.x) * 0.4, -1, 1) : 0; // autopilot
       }
-      p.vx += (steer * maxVx - p.vx) * Math.min(dt * 10, 1);
+      const m = p.mesh;
+      if (steer === null) {
+        const x = this.perfectX(), moved = (x - m.position.x) / Math.max(dt, 1e-3);
+        p.vx = THREE.MathUtils.clamp(moved, -30, 30); // only used for the tilt
+        m.position.x = x;
+      } else {
+        p.vx += (steer * maxVx - p.vx) * Math.min(dt * 10, 1);
+        m.position.x = THREE.MathUtils.clamp(m.position.x + p.vx * dt, -X_LIMIT, X_LIMIT);
+      }
       // Two sleighs crossing paths: the first one hops over the second.
       p.lift += ((i === 0 && gap < 4.5 ? 2.6 : 0) - p.lift) * Math.min(dt * 8, 1);
-      const m = p.mesh;
-      m.position.x = THREE.MathUtils.clamp(m.position.x + p.vx * dt, -X_LIMIT, X_LIMIT);
       m.position.y = SLEIGH_Y + Math.sin(t * 2 + i * 1.7) * 0.25 + p.lift;
       m.position.z = this.z;
       p.roll = Math.max(0, p.roll - dt * 1.3);
@@ -1014,7 +1053,7 @@ export class World {
     this.moonDisc.position.set(cx - 150, 70, z - 380);
     // Northern lights start very slow (10%) and speed up steeply as the game speeds up.
     // Their colours move round the colour wheel with every streak level; the stars pick up a tint too.
-    this.aurora.update(dt, 0.1 * (s.speed / BASE_SPEED) ** 2, cx, z, level * 0.19);
+    this.aurora.update(dt, Math.min(20, 0.1 * (s.speed / BASE_SPEED) ** 2), cx, z, level * 0.19);
     this.stars.material.color.lerp(_color.setHSL((0.36 + level * 0.19) % 1, level ? 0.7 : 0, level ? 0.8 : 1), Math.min(dt * 2, 1));
     this.snow.material.color.lerp(_color.set(level >= 6 ? 0xffd84d : 0xffffff), Math.min(dt * 2, 1));
     this.moon.position.set(cx - 30, 60, z - 10);
@@ -1023,7 +1062,9 @@ export class World {
     // Chase camera (a little higher and further back when two sleighs share the screen)
     // …and a little closer in Santa's Helper, so the elves are easy to see.
     const wide = this.pilots.length === 2 ? 1 : this.helperCount ? -0.8 : 0;
-    this.camera.position.lerp(new THREE.Vector3(cx * 0.7, SLEIGH_Y + 13 + wide * 3, z + 17 + wide * 4), Math.min(dt * 4, 1));
+    // Sideways and up/down it follows smoothly; forwards it stays locked to the sleigh, or at high speed it would fall far behind.
+    this.camera.position.lerp(_v.set(cx * 0.7, SLEIGH_Y + 13 + wide * 3, this.camera.position.z), Math.min(dt * 4, 1));
+    this.camera.position.z = z + 17 + wide * 4;
     this.camera.lookAt(cx * 0.85, CHIMNEY_TOP - 1, z - 26);
   }
 }

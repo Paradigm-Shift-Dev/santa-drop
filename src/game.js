@@ -31,7 +31,7 @@ const MODES = {
   },
   helper: {
     board: 'helper', labels: ['Team name'], party: true,
-    help: `Santa flies a perfect round; you are his elves (1–10 players, one keyboard). When your number is up, press your key ${k('1')}…${k('9')}${k('0')} before the sleigh reaches the house. The order starts 1, 2, 3… and then gets more and more mixed up.`,
+    help: `Santa flies a perfect round; you are his elves (2–10 players, one keyboard). When your number is up, press your key ${k('1')}…${k('9')}${k('0')} before the sleigh reaches the house. The order starts 1, 2, 3… then gets mixed up, and the sleigh never stops speeding up.`,
   },
 };
 
@@ -164,14 +164,15 @@ document.querySelectorAll('.mode').forEach((b) => b.addEventListener('click', ()
 $('helper-btn').addEventListener('click', () => { selectMode('helper'); ui.names[0].focus(); });
 
 // Santa's Helper: how many elves (players) take part.
-let helpers = Math.min(10, Math.max(1, Number(localStorage.getItem('santa-helpers')) || 3));
+let helpers = Math.min(10, Math.max(2, Number(localStorage.getItem('santa-helpers')) || 3));
 function setHelpers(n) {
-  helpers = Math.min(10, Math.max(1, n));
+  helpers = Math.min(10, Math.max(2, n));
   localStorage.setItem('santa-helpers', helpers);
   $('h-num').textContent = helpers;
   $('h-keys').innerHTML = Array.from({ length: helpers }, (_, i) => `<kbd style="border-color:${HELPER_COLORS[i]};color:${HELPER_COLORS[i]}">${helperKey(i)}</kbd>`).join('');
 }
 $('h-minus').addEventListener('click', () => setHelpers(helpers - 1));
+$('demo-btn').addEventListener('click', () => { selectMode('helper'); startGame(true); });
 $('h-plus').addEventListener('click', () => setHelpers(helpers + 1));
 setHelpers(helpers);
 
@@ -198,8 +199,10 @@ function readNames() {
 }
 
 // ---------- Game flow ----------
-function startGame() {
-  const names = readNames();
+// demo: Santa's Helper with ten perfect elves, playing by itself until someone presses Esc. Not scored or counted.
+function startGame(demo = false) {
+  game.demo = demo === true;
+  const names = game.demo ? ['Demo'] : readNames();
   if (!names) return;
   document.activeElement?.blur();
   const m = MODES[game.mode];
@@ -210,7 +213,7 @@ function startGame() {
     world(1).reset({ kind: 'solo', colors: [1], seed, playing: true });
     game.active = [0, 1];
   } else {
-    world(0).reset({ kind: game.mode, colors: game.mode === 'coop' ? [0, 1] : [0], playing: true, helpers });
+    world(0).reset({ kind: game.mode, colors: game.mode === 'coop' ? [0, 1] : [0], playing: true, helpers: game.demo ? 10 : helpers, demo: game.demo });
     game.active = [0];
   }
   document.body.classList.toggle('split', !!m.split);
@@ -225,7 +228,7 @@ function startGame() {
   ui.menu.classList.add('hidden');
   game.screen = 'playing';
   music.start();
-  reportPlay(game.mode);
+  if (!game.demo) reportPlay(game.mode);
 }
 
 // A world ran out of time. In competition the other player keeps going until theirs runs out too.
@@ -259,7 +262,7 @@ async function endGame() {
     ui.title.textContent = top > prevBest ? 'New best score!' : "Time's up!";
     ui.summary.textContent = `${results[0].name}\n${line(results[0])}`;
   }
-  const scored = results.filter((r) => r.score > 0);
+  const scored = game.demo ? [] : results.filter((r) => r.score > 0);
   ui.rank.textContent = 'Saving score…';
   ui.rank.classList.toggle('hidden', !scored.length);
   ui.title.classList.remove('hidden');
@@ -436,6 +439,7 @@ function update(dt, t) {
     v.time.textContent = w.ticking ? Math.ceil(s.time) : `❄${Math.ceil(s.time)}`;
     v.time.style.color = !w.ticking ? '#9fd8ff' : s.time < 10 ? '#ff6b6b' : '#ffffff';
     v.combo.textContent = `x${s.combo}`;
+    if (game.demo) v.who.textContent = `Demo · speed ${Math.round(s.speed)}`;
     if (game.mode === 'helper') showTurns(v, w.turnQueue(6));
   });
   dropPresses = 0;

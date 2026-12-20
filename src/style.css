@@ -209,6 +209,8 @@ kbd { display: inline-block; min-width: 1.75em; margin: 0 1.5px; padding: 1px 5p
 #helper-ad span { font-size: 10.5px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
 #helper-ad button { min-width: 0; padding: 8px 16px 6px; font-size: 21px; border-width: 3px; box-shadow: 4px 4px 0 #000; }
 #helper-ad.on { background: #ffd23f; }
+#demo-btn { padding: 5px 12px 4px !important; font-size: 14px !important; background: #0a0a0d; box-shadow: 3px 3px 0 #000 !important; }
+#demo-btn:hover { background: #2d7dd2; }
 #helper-count { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; max-width: 250px;
   font-size: 11px; text-transform: uppercase; letter-spacing: 3px; }
 .stepper { display: flex; align-items: center; gap: 10px; }

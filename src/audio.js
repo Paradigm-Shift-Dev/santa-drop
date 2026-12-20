@@ -109,7 +109,8 @@ let playing = false, step = 0, nextTime = 0, bpm = 96;
 let dropAt = null;    // audio-clock time of the next present drop (null = nothing to follow)
 let dropSteps = 4;    // a drop should land on every this-many-th eighth note
 let intensity = 0;    // streak level: adds instruments
-let chordRoot = 196;  // root of the chord being played; the drop sound is tuned to it
+let chordRoot = 196;
+let lastDropSfx = 0, lastDeliverSfx = 0; // at extreme speed, sounds are thinned out so the audio keeps up  // root of the chord being played; the drop sound is tuned to it
 
 function scheduleStep(s, t) {
   const spb = 60 / bpm;
@@ -197,11 +198,13 @@ export const sfx = {
   // A plucked note from the chord the music is playing, so every drop is in tune and on the beat.
   drop() {
     ensure();
+    if (ctx.currentTime - lastDropSfx < 0.06) return;
+    lastDropSfx = ctx.currentTime;
     tone(chordRoot * 4, ctx.currentTime, 0.14, 'triangle', 0.1, sfxGain);
     tone(chordRoot * 8, ctx.currentTime, 0.06, 'sine', 0.04, sfxGain);
   },
   ready() { ensure(); tone(chordRoot * 6, ctx.currentTime, 0.09, 'square', 0.05, sfxGain); }, // Santa's Helper: key pressed in time
-  deliver() { ensure(); [1568, 2093, 2637].forEach((f, i) => tone(f, ctx.currentTime + i * 0.05, 0.25, 'sine', 0.08, sfxGain)); },
+  deliver() { ensure(); if (ctx.currentTime - lastDeliverSfx < 0.08) return; lastDeliverSfx = ctx.currentTime; [1568, 2093, 2637].forEach((f, i) => tone(f, ctx.currentTime + i * 0.05, 0.25, 'sine', 0.08, sfxGain)); },
   miss() { ensure(); tone(130, ctx.currentTime, 0.25, 'square', 0.05, sfxGain); },
   over(perfect) {
     ensure();
